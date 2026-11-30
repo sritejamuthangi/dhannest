@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import createNextIntlPlugin from 'next-intl/plugin';
 import { SITE } from './src/config/site';
 import { assertValidSiteConfig } from './src/config/site-schema';
 import { securityHeaders } from './src/config/security';
@@ -8,10 +9,10 @@ assertValidSiteConfig(SITE);
 
 const isDev = process.env.NODE_ENV === 'development';
 
+type RedirectList = NonNullable<Awaited<ReturnType<NonNullable<NextConfig['redirects']>>>>;
+
 /** Optional: 301-redirect an old domain (e.g. after a rename) to SITE.url. */
-function oldDomainRedirects(): NonNullable<
-  Awaited<ReturnType<NonNullable<NextConfig['redirects']>>>
-> {
+function oldDomainRedirects(): RedirectList {
   const raw = process.env.OLD_SITE_URL?.trim();
   if (!raw) return [];
   let oldHost: string;
@@ -36,6 +37,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    globalNotFound: true,
+  },
   turbopack: {
     rules: {
       '*.css': {
@@ -61,4 +65,6 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
+
+export default withNextIntl(nextConfig);
