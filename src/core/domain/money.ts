@@ -435,7 +435,12 @@ export function formatMoney(
   };
   const formatter = getFormatter(locale, intlOptions);
   // Intl accepts exact decimal strings (ES2023), avoiding float rounding.
-  return formatter.format(decimal as `${number}`);
+  const text = formatter
+    .format(decimal as `${number}`)
+    // Drop directional marks so `dir="auto"` can read the surrounding sentence. The isolate
+    // below keeps each amount intact and ordered correctly inside RTL sentences.
+    .replace(/[\u061c\u200e\u200f]/g, '');
+  return `\u2068${text}\u2069`;
 }
 
 /** Formats a plain number of minor units without currency symbol (for inputs/labels). */

@@ -432,6 +432,42 @@ describe('budgets, trends and CSV', () => {
     ).toHaveLength(0);
   });
 
+  it('applies end months and overall budgets', async () => {
+    const { services, db } = createTestServices();
+    await onboard(services);
+    await services.budgets.create({
+      categoryId: null,
+      amount: 50000,
+      currency: 'INR',
+      startMonth: '2026-01',
+      endMonth: '2026-02',
+    });
+    await services.transactions.create({
+      type: 'expense',
+      accountId: DEFAULT_CASH_ACCOUNT_ID,
+      amount: 60000,
+      date: '2026-02-10',
+    });
+    const selfIds = selfIdsOf(await db.people.toArray());
+    const items = buildSpendingItems(
+      await db.transactions.toArray(),
+      await db.sharedExpenses.toArray(),
+      selfIds,
+      'share',
+    );
+    const february = budgetsForMonth(
+      await db.budgets.toArray(),
+      '2026-02',
+      items,
+      await db.categories.toArray(),
+    );
+    expect(february[0]?.status).toBe('over');
+    expect(february[0]?.spent).toBe(60000);
+    expect(
+      budgetsForMonth(await db.budgets.toArray(), '2026-03', items, await db.categories.toArray()),
+    ).toHaveLength(0);
+  });
+
   it('builds category breakdowns with rollups and monthly trends', async () => {
     const { services, db } = createTestServices();
     await onboard(services);

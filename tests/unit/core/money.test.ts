@@ -115,7 +115,14 @@ describe('formatting', () => {
 
   it('formats zero-decimal currencies and trims zero fractions on request', () => {
     expect(formatMoney(1500, 'JPY', 'ja')).toMatch(/1,500/);
-    expect(formatMoney(120000, 'INR', 'en-IN', { trimZeroFraction: true })).toBe('₹1,200');
+    expect(formatMoney(120000, 'INR', 'en-IN', { trimZeroFraction: true })).toBe(
+      '\u2068₹1,200\u2069',
+    );
+    // Arabic formatting adds an RLM; amounts stay isolated without leaking direction.
+    const arabic = formatMoney(123456, 'INR', 'ar');
+    expect(arabic.startsWith('\u2068')).toBe(true);
+    expect(arabic.endsWith('\u2069')).toBe(true);
+    expect(arabic).not.toContain('\u200f');
   });
 
   it('resolves the number formatting locale', () => {
