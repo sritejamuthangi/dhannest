@@ -1,0 +1,12 @@
+pnpm-lock.yaml
+.next
+out
+build
+coverage
+playwright-report
+test-results
+public/sw.js
+public/sw.js.map
+node_modules
+*.tsbuildinfo
+next-env.d.ts

@@ -1,0 +1,93 @@
+{
+  "name": "dhannest",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DhanNest: free, open-source, local-first money manager and shared expense tracker. Your data stays on your device.",
+  "author": {
+    "name": "Sri Teja Muthangi",
+    "url": "https://www.linkedin.com/in/sritejamuthangi"
+  },
+  "license": "MIT",
+  "homepage": "https://dhannest.sritejam.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sritejamuthangi/dhannest.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sritejamuthangi/dhannest/issues"
+  },
+  "keywords": [
+    "money manager",
+    "expense tracker",
+    "budget",
+    "split expenses",
+    "local-first",
+    "offline",
+    "pwa",
+    "nextjs"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint --max-warnings=0",
+    "lint:fix": "eslint --fix",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "i18n:check": "tsx scripts/check-i18n.ts",
+    "i18n:sync": "tsx scripts/sync-i18n.ts",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,mts,mjs}": [
+      "eslint --fix --max-warnings=0 --no-warn-ignored",
+      "prettier --write"
+    ],
+    "*.{json,md,css,yml,yaml}": "prettier --write"
+  },
+  "packageManager": "pnpm@12.23.0",
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@serwist/cli": "^9.6.0",
+    "@serwist/next": "^9.6.0",
+    "@tailwindcss/turbopack": "^4.3.5",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.4.6",
+    "fake-indexeddb": "^6.2.8",
+    "husky": "^9.1.7",
+    "jsdom": "^29.1.1",
+    "lint-staged": "^16.4.0",
+    "prettier": "^3.10.1",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "serwist": "^9.6.0",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

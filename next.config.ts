@@ -1,0 +1,64 @@
+import type { NextConfig } from 'next';
+import { SITE } from './src/config/site';
+import { assertValidSiteConfig } from './src/config/site-schema';
+import { securityHeaders } from './src/config/security';
+
+// Fail the build early with a readable message if SITE (NEXT_PUBLIC_* env) is invalid.
+assertValidSiteConfig(SITE);
+
+const isDev = process.env.NODE_ENV === 'development';
+
+/** Optional: 301-redirect an old domain (e.g. after a rename) to SITE.url. */
+function oldDomainRedirects(): NonNullable<
+  Awaited<ReturnType<NonNullable<NextConfig['redirects']>>>
+> {
+  const raw = process.env.OLD_SITE_URL?.trim();
+  if (!raw) return [];
+  let oldHost: string;
+  try {
+    oldHost = new URL(raw).host;
+  } catch {
+    throw new Error(`[DhanNest] OLD_SITE_URL is not a valid URL: ${raw}`);
+  }
+  if (oldHost === new URL(SITE.url).host) return [];
+  return [
+    {
+      source: '/:path*',
+      has: [{ type: 'host', value: oldHost }],
+      destination: `${SITE.url}/:path*`,
+      statusCode: 301,
+    },
+  ];
+}
+
+const nextConfig: NextConfig = {
+  reactStrictMode: true,
+  poweredByHeader: false,
+  cacheComponents: true,
+  partialPrefetching: true,
+  turbopack: {
+    rules: {
+      '*.css': {
+        loaders: ['@tailwindcss/turbopack'],
+        as: '*.css',
+      },
+    },
+  },
+  async headers() {
+    return [
+      { source: '/:path*', headers: securityHeaders({ isDev }) },
+      {
+        source: '/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          { key: 'Service-Worker-Allowed', value: '/' },
+        ],
+      },
+    ];
+  },
+  async redirects() {
+    return oldDomainRedirects();
+  },
+};
+
+export default nextConfig;

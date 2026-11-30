@@ -1,0 +1,100 @@
+/**
+ * Single source of truth for site-wide configuration.
+ *
+ * Nothing else in the codebase may hardcode the domain, product name, author or social links.
+ * Anything that needs an absolute URL (metadataBase, canonical, hreflang, sitemap, robots,
+ * Open Graph, Twitter, JSON-LD, manifest) must call `absoluteUrl()`.
+ *
+ * Values are read with literal `process.env.NEXT_PUBLIC_*` accesses so Next.js can inline them
+ * into client bundles. Validation (Zod) runs at build time from `next.config.ts` via
+ * `src/config/site-schema.ts`, which keeps Zod out of this tiny module.
+ */
+
+export interface SiteConfig {
+  readonly name: string;
+  readonly tagline: string;
+  /** Canonical origin, e.g. `https://dhannest.sritejam.com` (never a trailing slash). */
+  readonly url: string;
+  readonly author: string;
+  readonly linkedin: string;
+  readonly github: string;
+  /** Google Search Console verification token; empty string disables the meta tag. */
+  readonly googleSiteVerification: string;
+}
+
+export interface SiteEnv {
+  NEXT_PUBLIC_SITE_URL?: string | undefined;
+  NEXT_PUBLIC_LINKEDIN_URL?: string | undefined;
+  NEXT_PUBLIC_GITHUB_URL?: string | undefined;
+  NEXT_PUBLIC_GSC_VERIFICATION?: string | undefined;
+}
+
+export const DEFAULT_SITE_URL = 'https://dhannest.sritejam.com';
+export const DEFAULT_LINKEDIN_URL = 'https://www.linkedin.com/in/sritejamuthangi';
+export const DEFAULT_GITHUB_URL = 'https://github.com/sritejamuthangi/dhannest';
+
+/** Removes every trailing slash (`https://a.com///` → `https://a.com`). */
+export function stripTrailingSlashes(value: string): string {
+  return value.trim().replace(/\/+$/, '');
+}
+
+function nonEmpty(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : undefined;
+}
+
+/** Builds a normalized site config from an env-like object. Pure; used by tests and SITE. */
+export function createSiteConfig(env: SiteEnv): SiteConfig {
+  return {
+    name: 'DhanNest',
+    tagline: 'Free offline money manager. Your data stays on your device.',
+    url: stripTrailingSlashes(nonEmpty(env.NEXT_PUBLIC_SITE_URL) ?? DEFAULT_SITE_URL),
+    author: 'Sri Teja Muthangi',
+    linkedin: stripTrailingSlashes(nonEmpty(env.NEXT_PUBLIC_LINKEDIN_URL) ?? DEFAULT_LINKEDIN_URL),
+    github: stripTrailingSlashes(nonEmpty(env.NEXT_PUBLIC_GITHUB_URL) ?? DEFAULT_GITHUB_URL),
+    googleSiteVerification: nonEmpty(env.NEXT_PUBLIC_GSC_VERIFICATION) ?? '',
+  };
+}
+
+export const SITE: SiteConfig = createSiteConfig({
+  NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+  NEXT_PUBLIC_LINKEDIN_URL: process.env.NEXT_PUBLIC_LINKEDIN_URL,
+  NEXT_PUBLIC_GITHUB_URL: process.env.NEXT_PUBLIC_GITHUB_URL,
+  NEXT_PUBLIC_GSC_VERIFICATION: process.env.NEXT_PUBLIC_GSC_VERIFICATION,
+});
+
+/**
+ * Creates an `absoluteUrl` function bound to a specific origin. Exposed for tests; app code
+ * should use the `absoluteUrl` export below.
+ */
+export function createAbsoluteUrl(siteUrl: string) {
+  const origin = stripTrailingSlashes(siteUrl);
+  return function absolute(path = '/', locale?: string): string {
+    const raw = path.trim() === '' ? '/' : path.trim();
+    const normalized = raw.startsWith('/') ? raw : `/${raw}`;
+    // Split off query/hash so locale prefixing only touches the pathname.
+    const match = /^([^?#]*)(.*)$/.exec(normalized);
+    const pathname = match?.[1] ?? '/';
+    const suffix = match?.[2] ?? '';
+    const localized = locale ? `/${locale}${pathname === '/' ? '' : pathname}` : pathname;
+    return `${origin}${localized}${suffix}`;
+  };
+}
+
+/**
+ * Absolute URL for a path on the canonical site.
+ *
+ * absoluteUrl()               → https://dhannest.sritejam.com/
+ * absoluteUrl('/', 'en')      → https://dhannest.sritejam.com/en
+ * absoluteUrl('/about', 'te') → https://dhannest.sritejam.com/te/about
+ */
+export const absoluteUrl = createAbsoluteUrl(SITE.url);
+
+/** GitHub "new issue" URL derived from SITE.github. */
+export function githubNewIssueUrl(params?: { title?: string; body?: string; labels?: string }) {
+  const url = new URL(`${SITE.github}/issues/new`);
+  if (params?.title) url.searchParams.set('title', params.title);
+  if (params?.body) url.searchParams.set('body', params.body);
+  if (params?.labels) url.searchParams.set('labels', params.labels);
+  return url.toString();
+}

@@ -1,0 +1,100 @@
+# DhanNest architecture
+
+DhanNest is a local-first PWA. The browser is the database; the (optional) cloud is the user's
+own Google Drive. There is no DhanNest server that stores user data.
+
+## Layers (ports and adapters)
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│ UI  src/app/[locale]/**, src/features/**, src/components/**, src/hooks/** │
+│     React (client components for the app, server components for SEO)     │
+└───────────────▲──────────────────────────────────────────────────────────┘
+                │ useServices() / useLiveQuery()   (src/lib/services.ts)
+┌───────────────┴──────────────────────────────────────────────────────────┐
+│ Services  src/core/services/**   pure business rules + orchestration     │
+│   money math, splits, balances, budgets, reports, recurring, backup      │
+└───────────────▲──────────────────────────────────────────────────────────┘
+                │ Repository / UnitOfWork / LiveQuery ports
+┌───────────────┴──────────────────────────────────────────────────────────┐
+│ Ports  src/core/repositories/**  (interfaces only)                       │
+└───────────────▲──────────────────────────────────────────────────────────┘
+                │ implements
+┌───────────────┴──────────────────────────────────────────────────────────┐
+│ Adapters  src/infrastructure/**                                          │
+│   storage-local (Dexie/IndexedDB)   storage-cloud (stub for a backend)   │
+│   google-drive (GIS + Drive REST)   sync (Drive + mock SyncAdapter)      │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+- `src/core/domain` — entity types and Zod schemas. Every record carries `id`, `createdAt`,
+  `updatedAt`, `deletedAt`, `schemaVersion`. Money = integer minor units + ISO 4217 code.
+- `src/core/repositories` — repository interfaces (`EntityRepository<T>`), `UnitOfWork`
+  (atomic multi-table writes) and `LiveQueryPort` (reactive reads).
+- `src/core/services` — framework-free logic. Split/balance/simplify math is pure and fully
+  unit tested.
+- `src/core/backup` — versioned backup format, checksum, AES-GCM/PBKDF2 encryption, migrations.
+- `src/core/sync` — hybrid logical clock, operation log, per-field LWW merge, conflicts.
+- `src/lib/services.ts` — the **composition root**: the only place that wires adapters to
+  services. Swapping IndexedDB for a cloud backend means writing new adapters, not touching
+  features.
+- ESLint forbids importing `dexie` outside `src/infrastructure/storage-local`.
+
+## Rendering, routing and offline
+
+- Locale-prefixed routes (`/en`, `/te`, `/hi`, `/zh-CN`, …) via next-intl and `src/proxy.ts`.
+  All pages are statically prerendered for every locale.
+- Public pages (`/[locale]`, `/about`, `/privacy`) are server components with real text for SEO.
+- The app (`/[locale]/app/**`) is a client-side experience over IndexedDB. Its server HTML is a
+  light shell; full locale messages are loaded from a bundled, hashed JS chunk, so HTML stays
+  small and every language is precached.
+- Detail views use query params (`/app/people?person=<id>`) so they stay static and work
+  offline.
+- Serwist (configurator mode) builds `public/sw.js` **after** `next build` and precaches every
+  prerendered route plus static assets. Fonts and other runtime assets use runtime caching.
+  `/` offline falls back to a precached launcher that forwards to the last used locale.
+
+## State
+
+- Persistent data: Dexie tables (accounts, categories, transactions, budgets, recurring rules,
+  templates, people, groups, sharedExpenses, settlements, settings, plus sync metadata).
+- UI state: Zustand stores (fast-entry sheet, command palette, layout) — never financial data.
+- Reactive reads: `LiveQueryPort` (Dexie `liveQuery` behind an interface) via `useLiveQuery`.
+
+## Shared expenses
+
+Pure functions in `src/core/services/splits`: split modes (equal, exact, percent, shares,
+adjustment) with deterministic largest-remainder rounding; per-expense net = paid − owed;
+pairwise debts allocated proportionally to creditors; balances per currency; greedy
+"simplify debts" suggestions. See `docs/SHARED_EXPENSES.md`.
+
+## Backup and sync
+
+- Zip backup (`fflate`) with `data.json` (schemaVersion, appVersion, SHA-256 checksum) and
+  `meta.json`; optional AES-GCM encryption (PBKDF2-SHA-256). Import validates, migrates,
+  previews, then replaces or merges in one atomic Dexie transaction. See
+  `docs/BACKUP_FORMAT.md`.
+- Google Drive backup uses Google Identity Services token flow (`drive.appdata`), tokens in
+  memory only.
+- Sync is opt-in: every change becomes an operation `{opId, deviceId, hlc, entity, op,
+payload}`; merge is deterministic per-field last-write-wins on HLC with tombstones; concurrent
+  conflicting edits are preserved for a resolve screen. Shared groups use a `drive.file` file
+  per group. See `docs/SYNC.md`.
+
+## Plan (milestones, one Conventional Commit each)
+
+1. Scaffold, tooling, CI, SITE config, license and community files
+2. Domain models, Dexie, repositories, services
+3. i18n scaffold and string extraction
+4. Design system and responsive layouts (glass/3D look, nav, themes)
+5. Accounts, transactions, categories UI with fast-entry sheet
+6. Budgets and reports
+7. People, groups, splits, settle up
+8. PWA and offline
+9. Zip backup and restore (encryption and migrations)
+10. Google Drive backup
+11. Danger zone and confirmations
+12. Landing page, SEO, sitemap, feedback button, attribution
+13. te/hi/zh-CN translations, fonts, RTL
+14. Drive sync and shared groups
+15. Tests, docs and polish
