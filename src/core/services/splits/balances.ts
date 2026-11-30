@@ -143,9 +143,119 @@ function addTo(
   balances.set(currency, (balances.get(currency) ?? 0) + delta);
 }
 
+/** Context key for expenses and settlements that are not part of any group. */
+export const NO_GROUP = '';
+
 /**
- * Net balance between me (any id in `selfIds`) and every other person, per currency.
- * Positive = they owe me; negative = I owe them. Deleted records are ignored.
+ * Maps every self id to one canonical self id (the smallest), so several "me" records act as a
+ * single person. Using the same canonical id everywhere keeps debt simplification deterministic.
+ */
+export function selfCanonicalizer(selfIds: ReadonlySet<string>): (id: string) => string {
+  const canonical = [...selfIds].sort(byId)[0];
+  if (canonical === undefined || selfIds.size === 1) return (id) => id;
+  return (id) => (selfIds.has(id) ? canonical : id);
+}
+
+interface GroupItems {
+  expenses: ExpenseRecord[];
+  settlements: SettlementRecord[];
+}
+
+/** Alive expenses and settlements bucketed by group (records outside groups are skipped). */
+function itemsByGroup(
+  expenses: readonly ExpenseRecord[],
+  settlements: readonly SettlementRecord[],
+): Map<string, GroupItems> {
+  const result = new Map<string, GroupItems>();
+  const bucket = (groupId: string) => {
+    let items = result.get(groupId);
+    if (!items) {
+      items = { expenses: [], settlements: [] };
+      result.set(groupId, items);
+    }
+    return items;
+  };
+  for (const expense of expenses) {
+    if (!expense.deletedAt && expense.groupId) bucket(expense.groupId).expenses.push(expense);
+  }
+  for (const settlement of settlements) {
+    if (!settlement.deletedAt && settlement.groupId) {
+      bucket(settlement.groupId).settlements.push(settlement);
+    }
+  }
+  return result;
+}
+
+/**
+ * Balances between me (any id in `selfIds`) and every other person, split by context — a group
+ * id, or `NO_GROUP` — and currency. Positive = they owe me; negative = I owe them.
+ *
+ * - Outside groups, every expense contributes its pairwise debts and settlements apply directly.
+ * - Inside a group, the group's simplified debts are used (see `groupDebts`), so settling up
+ *   along the group's suggested payments always brings everyone to zero.
+ *
+ * Deleted records are ignored and zero balances are dropped ("settled up" = no entry).
+ */
+export function balancesWithSelfByContext(
+  selfIds: ReadonlySet<string>,
+  expenses: readonly ExpenseRecord[],
+  settlements: readonly SettlementRecord[],
+): Map<string, Map<string, CurrencyBalances>> {
+  const result = new Map<string, Map<string, CurrencyBalances>>();
+  const add = (personId: string, context: string, currency: CurrencyCode, delta: number) => {
+    if (delta === 0) return;
+    let contexts = result.get(personId);
+    if (!contexts) {
+      contexts = new Map();
+      result.set(personId, contexts);
+    }
+    let balances = contexts.get(context);
+    if (!balances) {
+      balances = new Map();
+      contexts.set(context, balances);
+    }
+    balances.set(currency, (balances.get(currency) ?? 0) + delta);
+  };
+  const addDebt = (debt: Debt, context: string, currency: CurrencyCode) => {
+    const fromSelf = selfIds.has(debt.from);
+    const toSelf = selfIds.has(debt.to);
+    if (fromSelf && !toSelf) add(debt.to, context, currency, -debt.amount);
+    else if (toSelf && !fromSelf) add(debt.from, context, currency, debt.amount);
+  };
+
+  for (const expense of expenses) {
+    if (expense.deletedAt || expense.groupId) continue;
+    for (const debt of expenseDebts(expense)) addDebt(debt, NO_GROUP, expense.currency);
+  }
+  for (const settlement of settlements) {
+    if (settlement.deletedAt || settlement.groupId) continue;
+    // A settlement from A to B reduces what A owes B: it is a debt from B to A.
+    addDebt(
+      { from: settlement.toPersonId, to: settlement.fromPersonId, amount: settlement.amount },
+      NO_GROUP,
+      settlement.currency,
+    );
+  }
+  const canonical = selfCanonicalizer(selfIds);
+  for (const [groupId, items] of itemsByGroup(expenses, settlements)) {
+    for (const [currency, debts] of groupDebts(items.expenses, items.settlements, canonical)) {
+      for (const debt of debts) addDebt(debt, groupId, currency);
+    }
+  }
+
+  for (const [personId, contexts] of result) {
+    for (const [context, balances] of contexts) {
+      for (const [currency, value] of balances) if (value === 0) balances.delete(currency);
+      if (balances.size === 0) contexts.delete(context);
+    }
+    if (contexts.size === 0) result.delete(personId);
+  }
+  return result;
+}
+
+/**
+ * Net balance between me (any id in `selfIds`) and every other person, per currency, across
+ * all contexts. Positive = they owe me; negative = I owe them.
  */
 export function balancesWithSelf(
   selfIds: ReadonlySet<string>,
@@ -153,26 +263,12 @@ export function balancesWithSelf(
   settlements: readonly SettlementRecord[],
 ): Map<string, CurrencyBalances> {
   const result = new Map<string, CurrencyBalances>();
-  for (const expense of expenses) {
-    if (expense.deletedAt) continue;
-    for (const debt of expenseDebts(expense)) {
-      const fromSelf = selfIds.has(debt.from);
-      const toSelf = selfIds.has(debt.to);
-      if (fromSelf && !toSelf) addTo(result, debt.to, expense.currency, -debt.amount);
-      else if (toSelf && !fromSelf) addTo(result, debt.from, expense.currency, debt.amount);
+  for (const [personId, contexts] of balancesWithSelfByContext(selfIds, expenses, settlements)) {
+    for (const balances of contexts.values()) {
+      for (const [currency, value] of balances) addTo(result, personId, currency, value);
     }
   }
-  for (const settlement of settlements) {
-    if (settlement.deletedAt) continue;
-    const fromSelf = selfIds.has(settlement.fromPersonId);
-    const toSelf = selfIds.has(settlement.toPersonId);
-    if (fromSelf && !toSelf)
-      addTo(result, settlement.toPersonId, settlement.currency, settlement.amount);
-    else if (toSelf && !fromSelf) {
-      addTo(result, settlement.fromPersonId, settlement.currency, -settlement.amount);
-    }
-  }
-  // Drop zero balances so "settled up" is simply an empty map.
+  // Contexts can cancel out (e.g. I owe them in a group, they owe me outside it).
   for (const [personId, balances] of result) {
     for (const [currency, value] of balances) if (value === 0) balances.delete(currency);
     if (balances.size === 0) result.delete(personId);
@@ -213,6 +309,7 @@ export function owedTotals(balances: Map<string, CurrencyBalances>): {
 export function netsByCurrency(
   expenses: readonly ExpenseRecord[],
   settlements: readonly SettlementRecord[],
+  canonical: (id: string) => string = (id) => id,
 ): Map<CurrencyCode, Map<string, number>> {
   const result = new Map<CurrencyCode, Map<string, number>>();
   const add = (currency: string, personId: string, delta: number) => {
@@ -221,7 +318,8 @@ export function netsByCurrency(
       nets = new Map();
       result.set(currency, nets);
     }
-    nets.set(personId, (nets.get(personId) ?? 0) + delta);
+    const key = canonical(personId);
+    nets.set(key, (nets.get(key) ?? 0) + delta);
   };
   for (const expense of expenses) {
     if (expense.deletedAt) continue;
@@ -231,6 +329,24 @@ export function netsByCurrency(
     if (settlement.deletedAt) continue;
     add(settlement.currency, settlement.fromPersonId, settlement.amount);
     add(settlement.currency, settlement.toPersonId, -settlement.amount);
+  }
+  return result;
+}
+
+/**
+ * Who owes whom inside a group, per currency: the members' nets simplified into as few
+ * payments as possible (Splitwise-style "simplify debts"). These are the group's balances —
+ * friend balances use them too, so recording these payments always settles everyone.
+ */
+export function groupDebts(
+  expenses: readonly ExpenseRecord[],
+  settlements: readonly SettlementRecord[],
+  canonical: (id: string) => string = (id) => id,
+): Map<CurrencyCode, Debt[]> {
+  const result = new Map<CurrencyCode, Debt[]>();
+  for (const [currency, nets] of netsByCurrency(expenses, settlements, canonical)) {
+    const debts = simplifyDebts(nets);
+    if (debts.length > 0) result.set(currency, debts);
   }
   return result;
 }
@@ -267,7 +383,12 @@ export function simplifyDebts(nets: ReadonlyMap<string, number>): Debt[] {
 }
 
 export interface LedgerEntry {
-  kind: 'expense' | 'settlement';
+  /**
+   * `groupAdjustment`: inside a group, balances follow the group's simplified debts, which can
+   * differ from the sum of the pairwise effects of its expenses. One adjustment per group and
+   * currency makes the running balance end at the real balance.
+   */
+  kind: 'expense' | 'settlement' | 'groupAdjustment';
   id: string;
   date: string;
   createdAt: string;
@@ -296,6 +417,8 @@ export interface LedgerSummary {
   theirShare: number;
   settlementsFromYou: number;
   settlementsFromThem: number;
+  /** Change from simplifying debts inside groups (positive = they owe me more). */
+  groupAdjustment: number;
   /** Final net: positive = they owe me. */
   net: number;
 }
@@ -304,6 +427,8 @@ export interface LedgerSummary {
  * Ledger between me and a friend: every shared expense and settlement involving both of us,
  * oldest first, with a running balance per currency and the numbers needed for the
  * "They paid 20, your share 10; you paid 10, their share 2; net: you owe 8" breakdown.
+ * Group activity adds a `groupAdjustment` entry where simplified group debts differ from the
+ * pairwise history, so the final running balance always equals `balanceWithPerson`.
  */
 export function personLedger(
   selfIds: ReadonlySet<string>,
@@ -325,6 +450,7 @@ export function personLedger(
         theirShare: 0,
         settlementsFromYou: 0,
         settlementsFromThem: 0,
+        groupAdjustment: 0,
         net: 0,
       };
       summaries.set(currency, summary);
@@ -412,9 +538,67 @@ export function personLedger(
     });
   }
 
+  // Inside groups the real balance is the group's simplified debt between us. Add the
+  // difference to the pairwise history as one adjustment per group and currency.
+  const pairwiseByGroup = new Map<string, CurrencyBalances>();
+  for (const draft of drafts) {
+    if (!draft.groupId) continue;
+    let sums = pairwiseByGroup.get(draft.groupId);
+    if (!sums) {
+      sums = new Map();
+      pairwiseByGroup.set(draft.groupId, sums);
+    }
+    sums.set(draft.currency, (sums.get(draft.currency) ?? 0) + draft.effect);
+  }
+  const canonical = selfCanonicalizer(selfIds);
+  for (const [groupId, items] of itemsByGroup(expenses, settlements)) {
+    const debtsByCurrency = groupDebts(items.expenses, items.settlements, canonical);
+    const pairwise = pairwiseByGroup.get(groupId) ?? new Map<CurrencyCode, number>();
+    const currencies = new Set<CurrencyCode>([...debtsByCurrency.keys(), ...pairwise.keys()]);
+    for (const currency of currencies) {
+      let simplified = 0;
+      for (const debt of debtsByCurrency.get(currency) ?? []) {
+        if (debt.from === friendId && selfIds.has(debt.to)) simplified += debt.amount;
+        else if (selfIds.has(debt.from) && debt.to === friendId) simplified -= debt.amount;
+      }
+      const adjustment = simplified - (pairwise.get(currency) ?? 0);
+      if (adjustment === 0) continue;
+      // Shown after the group's latest activity in this currency.
+      let latest = { date: '', createdAt: '' };
+      for (const item of [...items.expenses, ...items.settlements]) {
+        if (item.currency !== currency) continue;
+        if (
+          item.date > latest.date ||
+          (item.date === latest.date && item.createdAt > latest.createdAt)
+        ) {
+          latest = { date: item.date, createdAt: item.createdAt };
+        }
+      }
+      summaryFor(currency).groupAdjustment += adjustment;
+      drafts.push({
+        kind: 'groupAdjustment',
+        id: `${groupId}:${currency}`,
+        date: latest.date,
+        createdAt: latest.createdAt,
+        currency,
+        title: '',
+        groupId,
+        effect: adjustment,
+        friendPaid: 0,
+        myPaid: 0,
+        myShare: 0,
+        friendShare: 0,
+      });
+    }
+  }
+
+  const rank = (draft: Draft) => (draft.kind === 'groupAdjustment' ? 1 : 0);
   drafts.sort(
     (a, b) =>
-      a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt) || byId(a.id, b.id),
+      a.date.localeCompare(b.date) ||
+      rank(a) - rank(b) ||
+      a.createdAt.localeCompare(b.createdAt) ||
+      byId(a.id, b.id),
   );
   const running = new Map<CurrencyCode, number>();
   const entries: LedgerEntry[] = drafts.map((draft) => {

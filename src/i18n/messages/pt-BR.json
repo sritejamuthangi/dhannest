@@ -707,7 +707,36 @@
     "byCurrency": "Balances are kept separately per currency.",
     "converted": "≈ {amount} total using your manual rates",
     "activity": "Activity",
-    "selectPerson": "Select a person or group to see details"
+    "selectPerson": "Select a person or group to see details",
+    "expenseDeleteTitle": "Delete this shared expense?",
+    "expenseDeleteBody": "It will be removed from everyone's balances. You can undo for a few seconds.",
+    "expenseDeleted": "Shared expense deleted",
+    "expenseSaved": "Shared expense saved",
+    "noGroups": "No groups yet",
+    "noGroupsBody": "Create a group for trips, flatmates or regular plans.",
+    "noExpensesBody": "Add a shared expense to start tracking who owes whom.",
+    "groupExpenses": "Group expenses",
+    "groupSettlements": "Settlements",
+    "memberHint": "You're always included.",
+    "noFriends": "Add a friend first.",
+    "yourBalance": "Your balance",
+    "totalSpent": "Total spent",
+    "getsBack": "Gets back {amount}",
+    "owesAmount": "Owes {amount}",
+    "settlementLine": "{from} paid {to} {amount}",
+    "settlementToYou": "{from} paid you {amount}",
+    "suggestedYouPay": "You pay {to} {amount}",
+    "suggestedPaysYou": "{from} pays you {amount}",
+    "groupAdjustment": "Simplified in {group}",
+    "groupAdjustmentHint": "Debts inside groups are simplified so everyone makes as few payments as possible.",
+    "simplifiedLine": "Simplified group debts: {amount}",
+    "outsideGroups": "Outside groups",
+    "byGroup": "Balances by group",
+    "allSettled": "Everyone in this group is settled up.",
+    "severalPaid": "Several people paid {amount}",
+    "notFound": "This person or group doesn't exist anymore.",
+    "noBalanceChange": "No balance change",
+    "openGroup": "Open group"
   },
   "splits": {
     "modes": {
@@ -734,7 +763,20 @@
     "description": "Description",
     "fromAccount": "Paid from my account",
     "noAccount": "Don't record in an account",
-    "summaryEach": "{name} owes {amount}"
+    "summaryEach": "{name} owes {amount}",
+    "participants": "Split between",
+    "totalAmount": "Total amount",
+    "mode": "Split method",
+    "remaining": "{amount} left to assign",
+    "over": "{amount} over",
+    "preview": "Each person's share",
+    "paidTotal": "{assigned} of {total} assigned",
+    "payer": "Who paid",
+    "accountHint": "Only used when you paid.",
+    "selectParticipants": "Select at least one person.",
+    "singlePayer": "One person paid",
+    "multiPayer": "Several people paid",
+    "sharesUnit": "shares"
   },
   "settle": {
     "title": "Settle up",
@@ -750,7 +792,13 @@
     "saved": "Payment recorded",
     "deleteTitle": "Delete this payment?",
     "deleted": "Payment deleted",
-    "nothingToSettle": "You're all settled up with {name}."
+    "nothingToSettle": "You're all settled up with {name}.",
+    "fullBalance": "Use full balance",
+    "chooseFriend": "Who are you settling with?",
+    "hint": "Record a payment without changing the original expenses.",
+    "context": "Apply to",
+    "contextHint": "Pick the group this payment belongs to so its balances stay right.",
+    "accountHint": "Also adds the payment to this account's balance."
   },
   "shareSummary": {
     "title": "Share summary",
@@ -763,7 +811,16 @@
     "copyText": "Copy text",
     "exportCsv": "Export CSV",
     "exportPdf": "Save as PDF",
-    "generatedBy": "Generated with DhanNest"
+    "generatedBy": "Generated with DhanNest",
+    "empty": "No shared history with this person yet.",
+    "columns": {
+      "date": "Date",
+      "description": "Description",
+      "group": "Group",
+      "currency": "Currency",
+      "change": "Change",
+      "balance": "Balance"
+    }
   },
   "settings": {
     "title": "Settings",

@@ -65,8 +65,9 @@ own Google Drive. There is no DhanNest server that stores user data.
 
 Pure functions in `src/core/services/splits`: split modes (equal, exact, percent, shares,
 adjustment) with deterministic largest-remainder rounding; per-expense net = paid − owed;
-pairwise debts allocated proportionally to creditors; balances per currency; greedy
-"simplify debts" suggestions. See `docs/SHARED_EXPENSES.md`.
+pairwise debts allocated proportionally to creditors outside groups; inside a group, balances
+follow the group's greedy simplified debts so suggested payments settle everyone; balances per
+currency and per context (outside groups / each group). See `docs/SHARED_EXPENSES.md`.
 
 ## Backup and sync
 

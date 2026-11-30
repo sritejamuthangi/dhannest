@@ -4,14 +4,18 @@ import { DomainError } from '@/core/domain';
 import {
   balanceWithPerson,
   balancesWithSelf,
+  balancesWithSelfByContext,
   computeSplits,
   defaultSplitInputs,
   expenseDebts,
   expenseNets,
+  groupDebts,
   netsByCurrency,
+  NO_GROUP,
   normalizePayers,
   owedTotals,
   personLedger,
+  selfCanonicalizer,
   simplifyDebts,
 } from '@/core/services/splits';
 
@@ -239,6 +243,7 @@ describe('balances', () => {
         theirShare: 200,
         settlementsFromYou: 0,
         settlementsFromThem: 0,
+        groupAdjustment: 0,
         net: -800,
       },
     ]);
@@ -446,5 +451,157 @@ describe('personLedger', () => {
       ['expense', 200, -800],
       ['settlement', 800, 0],
     ]);
+  });
+});
+
+describe('group balances (simplified debts)', () => {
+  const GROUP = '20000000-0000-4000-8000-000000000001';
+  const RAVI = FRIEND;
+  const PRIYA = C;
+
+  // Weekend trip: Priya paid the hotel (9,000) and I paid the cab (1,800), both split 3 ways.
+  // Nets: me −1,800, Ravi −3,600, Priya +5,400. Pairwise, Ravi owes me 600 and I owe Priya
+  // 2,400; simplified, Ravi pays Priya 3,600 and I pay Priya 1,800.
+  function trip() {
+    const hotel = expense({
+      groupId: GROUP,
+      date: '2026-03-01',
+      totalAmount: 900000,
+      payers: [{ personId: PRIYA, paidAmount: 900000 }],
+      splits: [ME, RAVI, PRIYA].map((personId) => ({ personId, owedAmount: 300000 })),
+    });
+    const cab = expense({
+      groupId: GROUP,
+      date: '2026-03-02',
+      totalAmount: 180000,
+      payers: [{ personId: ME, paidAmount: 180000 }],
+      splits: [ME, RAVI, PRIYA].map((personId) => ({ personId, owedAmount: 60000 })),
+    });
+    return [hotel, cab];
+  }
+
+  it('uses the group’s simplified debts for friend balances', () => {
+    const expenses = trip();
+    expect(groupDebts(expenses, []).get('INR')).toEqual([
+      { from: RAVI, to: PRIYA, amount: 360000 },
+      { from: ME, to: PRIYA, amount: 180000 },
+    ]);
+    const balances = balancesWithSelf(SELF, expenses, []);
+    expect(balances.get(PRIYA)?.get('INR')).toBe(-180000);
+    expect(balances.has(RAVI)).toBe(false);
+    expect(balancesWithSelfByContext(SELF, expenses, []).get(PRIYA)?.get(GROUP)?.get('INR')).toBe(
+      -180000,
+    );
+  });
+
+  it('following the suggested payments settles everyone, everywhere', () => {
+    const expenses = trip();
+    const payments = (groupDebts(expenses, []).get('INR') ?? []).map((debt) =>
+      settlement({
+        fromPersonId: debt.from,
+        toPersonId: debt.to,
+        amount: debt.amount,
+        groupId: GROUP,
+      }),
+    );
+    expect(balancesWithSelf(SELF, expenses, payments).size).toBe(0);
+    expect(groupDebts(expenses, payments).size).toBe(0);
+    for (const friend of [RAVI, PRIYA]) {
+      const { entries } = personLedger(SELF, friend, expenses, payments);
+      expect(entries.at(-1)?.balance ?? 0).toBe(0);
+    }
+  });
+
+  it('keeps balances outside groups pairwise and separate by context', () => {
+    const outside = expense({
+      totalAmount: 200000,
+      payers: [{ personId: RAVI, paidAmount: 200000 }],
+      splits: [
+        { personId: ME, owedAmount: 100000 },
+        { personId: RAVI, owedAmount: 100000 },
+      ],
+    });
+    const contexts = balancesWithSelfByContext(SELF, [...trip(), outside], []);
+    expect(contexts.get(RAVI)?.get(NO_GROUP)?.get('INR')).toBe(-100000);
+    expect(contexts.get(RAVI)?.has(GROUP)).toBe(false);
+    expect(contexts.get(PRIYA)?.has(NO_GROUP)).toBe(false);
+  });
+
+  it('adds a group adjustment so the ledger ends at the real balance', () => {
+    const expenses = trip();
+    const ravi = personLedger(SELF, RAVI, expenses, []);
+    expect(ravi.entries.map((entry) => [entry.kind, entry.effect, entry.balance])).toEqual([
+      ['expense', 0, 0],
+      ['expense', 60000, 60000],
+      ['groupAdjustment', -60000, 0],
+    ]);
+    expect(ravi.summaries[0]?.groupAdjustment).toBe(-60000);
+
+    const priya = personLedger(SELF, PRIYA, expenses, []);
+    expect(priya.entries.map((entry) => [entry.kind, entry.effect, entry.balance])).toEqual([
+      ['expense', -300000, -300000],
+      ['expense', 60000, -240000],
+      ['groupAdjustment', 60000, -180000],
+    ]);
+    expect(priya.summaries[0]?.net).toBe(balanceWithPerson(SELF, PRIYA, expenses, []).get('INR'));
+  });
+
+  it('merges several self records into one canonical "me"', () => {
+    const otherSelf = '00000000-0000-4000-8000-0000000000ee';
+    const selfIds = new Set([otherSelf, ME]);
+    const canonical = selfCanonicalizer(selfIds);
+    expect(canonical(otherSelf)).toBe(ME);
+    expect(canonical(FRIEND)).toBe(FRIEND);
+    const e = expense({
+      groupId: GROUP,
+      totalAmount: 900,
+      payers: [{ personId: otherSelf, paidAmount: 900 }],
+      splits: [ME, otherSelf, FRIEND].map((personId) => ({ personId, owedAmount: 300 })),
+    });
+    expect(groupDebts([e], [], canonical).get('INR')).toEqual([
+      { from: FRIEND, to: ME, amount: 300 },
+    ]);
+    expect(balanceWithPerson(selfIds, FRIEND, [e], []).get('INR')).toBe(300);
+  });
+
+  it('friend balances always add up to my group net (randomized)', () => {
+    let state = 7;
+    const rand = (n: number) => {
+      state = (state * 1103515245 + 12345) % 2 ** 31;
+      return state % n;
+    };
+    const members = [ME, FRIEND, C, D, '00000000-0000-4000-8000-0000000000ff'];
+    for (let round = 0; round < 100; round++) {
+      const expenses = Array.from({ length: 1 + rand(6) }, () => {
+        const total = 1 + rand(50_000);
+        const payer = members[rand(members.length)] ?? ME;
+        const splitIds = members.filter(() => rand(3) > 0);
+        const owed = computeSplits(total, {
+          mode: 'shares',
+          inputs: (splitIds.length ? splitIds : [payer]).map((personId) => ({
+            personId,
+            value: 1 + rand(3),
+          })),
+        });
+        return expense({
+          groupId: GROUP,
+          totalAmount: total,
+          payers: [{ personId: payer, paidAmount: total }],
+          splits: owed,
+        });
+      });
+      const myNet = netsByCurrency(expenses, []).get('INR')?.get(ME) ?? 0;
+      const sum = [...balancesWithSelf(SELF, expenses, []).values()].reduce(
+        (acc, balances) => acc + (balances.get('INR') ?? 0),
+        0,
+      );
+      expect(sum).toBe(myNet);
+      for (const friend of members.slice(1)) {
+        const { entries } = personLedger(SELF, friend, expenses, []);
+        expect(entries.at(-1)?.balance ?? 0).toBe(
+          balanceWithPerson(SELF, friend, expenses, []).get('INR') ?? 0,
+        );
+      }
+    }
   });
 });

@@ -208,15 +208,14 @@ const NATIVE_DIGITS: Record<string, string> = {
 };
 
 /**
- * Parses user-typed money in a given locale ("1,234.50", "1.234,50", "१,२३४.५") into minor
- * units. Grouping separators are ignored; the locale's decimal separator (or a lone '.'/',' that
+ * Normalizes localized numeric text ("1,234.50", "1.234,50", "१,२३४.५") to a plain decimal
+ * string. Grouping separators are ignored; the locale's decimal separator (or a lone '.'/',' that
  * is clearly decimal) marks the fraction.
  */
-export function parseAmount(input: string, currency: CurrencyCode, locale = 'en'): number | null {
-  const exponent = currencyExponent(currency);
+export function normalizeNumericText(input: string, locale = 'en', exponent = 2): string | null {
   let text = input
     .trim()
-    .replace(/[  \s']/g, '')
+    .replace(/[  \s']/g, '')
     .replace(/[^\d.,+\-٠-٩۰-۹০-৯०-९౦-౯௦-௯０-９٫٬]/g, '');
   text = [...text].map((char) => NATIVE_DIGITS[char] ?? char).join('');
   text = text.replace(/٫/g, '.').replace(/٬/g, ',');
@@ -225,27 +224,48 @@ export function parseAmount(input: string, currency: CurrencyCode, locale = 'en'
   const { decimal } = localeSeparators(locale);
   const lastDot = text.lastIndexOf('.');
   const lastComma = text.lastIndexOf(',');
-  let normalized: string;
   if (lastDot >= 0 && lastComma >= 0) {
     // Both present: whichever comes last is the decimal separator.
     const decimalChar = lastDot > lastComma ? '.' : ',';
     const groupChar = decimalChar === '.' ? ',' : '.';
-    normalized = text.split(groupChar).join('').replace(decimalChar, '.');
-  } else if (lastComma >= 0) {
+    return text.split(groupChar).join('').replace(decimalChar, '.');
+  }
+  if (lastComma >= 0) {
     const commaCount = text.split(',').length - 1;
     const tail = text.length - lastComma - 1;
     const isDecimal =
       decimal === ',' ? commaCount === 1 : commaCount === 1 && tail !== 3 && tail <= exponent;
-    normalized = isDecimal ? text.replace(',', '.') : text.split(',').join('');
-  } else if (lastDot >= 0) {
+    return isDecimal ? text.replace(',', '.') : text.split(',').join('');
+  }
+  if (lastDot >= 0) {
     const dotCount = text.split('.').length - 1;
     const tail = text.length - lastDot - 1;
     const isGroup = decimal === ',' ? dotCount > 1 || tail === 3 : dotCount > 1;
-    normalized = isGroup ? text.split('.').join('') : text;
-  } else {
-    normalized = text;
+    return isGroup ? text.split('.').join('') : text;
   }
+  return text;
+}
+
+/**
+ * Parses user-typed money in a given locale into minor units.
+ * See `normalizeNumericText` for the accepted formats.
+ */
+export function parseAmount(input: string, currency: CurrencyCode, locale = 'en'): number | null {
+  const exponent = currencyExponent(currency);
+  const normalized = normalizeNumericText(input, locale, exponent);
+  if (normalized === null) return null;
   return parseDecimalToMinor(normalized, exponent);
+}
+
+/**
+ * Parses localized decimal text into a number. Used for percentages, share counts and manual
+ * exchange rates, where the value is not money. Up to six fraction digits are kept.
+ */
+export function parseDecimal(input: string, locale = 'en'): number | null {
+  const normalized = normalizeNumericText(input, locale, 6);
+  if (normalized === null) return null;
+  const minor = parseDecimalToMinor(normalized, 6);
+  return minor === null ? null : minor / 1_000_000;
 }
 
 /** Adds minor-unit values, guarding against unsafe integers. */

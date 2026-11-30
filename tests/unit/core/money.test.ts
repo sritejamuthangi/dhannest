@@ -5,7 +5,9 @@ import {
   currencyExponent,
   formatMoney,
   minorToDecimalString,
+  normalizeNumericText,
   parseAmount,
+  parseDecimal,
   parseDecimalToMinor,
   resolveNumberLocale,
   splitEvenly,
@@ -54,6 +56,19 @@ describe('decimal conversion (no floats)', () => {
     expect(parseAmount('12,5', 'EUR', 'en')).toBe(1250);
     expect(parseAmount('1,234', 'JPY', 'ja')).toBe(1234);
     expect(parseAmount('', 'INR', 'en')).toBeNull();
+  });
+
+  it('parses localized percentages and share counts', () => {
+    expect(parseDecimal('33.5', 'en')).toBe(33.5);
+    expect(parseDecimal('33,5', 'de')).toBe(33.5);
+    expect(parseDecimal('१.५', 'hi')).toBe(1.5);
+    expect(parseDecimal('2', 'ja')).toBe(2);
+    expect(parseDecimal('0.333333', 'en')).toBe(0.333333);
+    expect(parseDecimal('0.1234567', 'en')).toBeNull(); // more than 6 fraction digits
+    expect(parseDecimal('abc', 'en')).toBeNull();
+    expect(parseDecimal('', 'en')).toBeNull();
+    expect(normalizeNumericText('1.234,5', 'de')).toBe('1234.5');
+    expect(normalizeNumericText('12,34,567.5', 'en', 2)).toBe('1234567.5');
   });
 
   it('guards unsafe integers', () => {

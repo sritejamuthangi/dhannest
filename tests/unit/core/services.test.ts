@@ -374,6 +374,87 @@ describe('shared expenses, settlements and personal reports', () => {
       }),
     ).rejects.toMatchObject({ code: 'currencyMismatch' });
   });
+
+  it('handles groups: multi-payer splits, group settle up and cascading delete with undo', async () => {
+    const { services, db } = createTestServices();
+    await onboard(services);
+    const me = await services.people.ensureSelf();
+    const ravi = await services.people.create({ name: 'Ravi' });
+    const priya = await services.people.create({ name: 'Priya' });
+    const trip = await services.people.createGroup({
+      name: 'Trip',
+      memberIds: [ravi.id, priya.id],
+      currency: 'INR',
+    });
+    expect(trip.memberIds).toEqual([me.id, ravi.id, priya.id]);
+
+    // I paid 600 and Ravi paid 400 of a 1,000 bill split 50/30/20.
+    const fuel = await services.sharedExpenses.create({
+      groupId: trip.id,
+      date: '2026-03-10',
+      description: 'Fuel',
+      currency: 'INR',
+      totalAmount: 100000,
+      payers: [
+        { personId: me.id, paidAmount: 60000 },
+        { personId: ravi.id, paidAmount: 40000 },
+      ],
+      splitMode: 'percent',
+      splitInputs: [
+        { personId: me.id, value: 5000 },
+        { personId: ravi.id, value: 3000 },
+        { personId: priya.id, value: 2000 },
+      ],
+      accountId: DEFAULT_CASH_ACCOUNT_ID,
+    });
+    expect(fuel.splits.map((split) => split.owedAmount)).toEqual([50000, 30000, 20000]);
+    // Only what I paid is recorded in my account.
+    expect((await services.repos.transactions.findBySharedExpense(fuel.id))[0]?.amount).toBe(60000);
+
+    // Nets: me +100, Ravi +100, Priya −200 → Priya pays each of us 100.
+    const selfIds = selfIdsOf(await db.people.toArray());
+    const balanceOf = async (personId: string) =>
+      balanceWithPerson(
+        selfIds,
+        personId,
+        await db.sharedExpenses.toArray(),
+        await db.settlements.toArray(),
+      ).get('INR') ?? 0;
+    expect(await balanceOf(priya.id)).toBe(10000);
+    expect(await balanceOf(ravi.id)).toBe(0);
+
+    await services.sharedExpenses.createSettlement({
+      fromPersonId: priya.id,
+      toPersonId: me.id,
+      amount: 10000,
+      currency: 'INR',
+      date: '2026-03-11',
+      groupId: trip.id,
+      accountId: DEFAULT_CASH_ACCOUNT_ID,
+    });
+    expect(await balanceOf(priya.id)).toBe(0);
+    expect(
+      computeAccountBalances(await db.accounts.toArray(), await db.transactions.toArray()).get(
+        DEFAULT_CASH_ACCOUNT_ID,
+      ),
+    ).toBe(-60000 + 10000);
+
+    // Updating members keeps me in the group; a group needs at least one friend.
+    await expect(services.people.updateGroup(trip.id, { memberIds: [me.id] })).rejects.toThrow(
+      DomainError,
+    );
+
+    // Deleting the group removes its expenses, settlements and linked transactions — undoable.
+    const receipt = await services.people.removeGroup(trip.id);
+    expect(await services.repos.sharedExpenses.listByGroup(trip.id)).toHaveLength(0);
+    expect(await services.repos.settlements.listByGroup(trip.id)).toHaveLength(0);
+    expect((await services.repos.transactions.list()).length).toBe(0);
+    await services.undo(receipt);
+    expect(await services.repos.sharedExpenses.listByGroup(trip.id)).toHaveLength(1);
+    expect(await services.repos.settlements.listByGroup(trip.id)).toHaveLength(1);
+    expect((await services.repos.transactions.list()).length).toBe(2);
+    expect(await balanceOf(priya.id)).toBe(0);
+  });
 });
 
 describe('budgets, trends and CSV', () => {
@@ -598,10 +679,15 @@ describe('sample data', () => {
     const people = await db.people.toArray();
     const ravi = people.find((person) => person.name === 'ravi');
     expect(ravi).toBeDefined();
-    const expenses = (await db.sharedExpenses.toArray()).filter(
-      (expense) => expense.groupId === null,
-    );
+    const all = await db.sharedExpenses.toArray();
+    const expenses = all.filter((expense) => expense.groupId === null);
     expect(balanceWithPerson(selfIds, ravi?.id ?? '', expenses, []).get('INR')).toBe(-80000);
+
+    // The trip group is simplified: Ravi pays Priya directly, so overall I still owe Ravi
+    // exactly ₹800, and I owe Priya ₹1,800 (not the pairwise ₹2,400).
+    const priya = people.find((person) => person.name === 'priya');
+    expect(balanceWithPerson(selfIds, ravi?.id ?? '', all, []).get('INR')).toBe(-80000);
+    expect(balanceWithPerson(selfIds, priya?.id ?? '', all, []).get('INR')).toBe(-180000);
 
     await services.sampleData.remove();
     expect(await services.sampleData.has()).toBe(false);
