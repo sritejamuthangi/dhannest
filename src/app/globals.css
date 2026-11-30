@@ -140,6 +140,11 @@
   --primary-soft: oklch(0.52 0.14 240 / 0.12);
   --ring: oklch(0.52 0.14 240 / 0.55);
 }
+/* Indigo is the :root default; this only lets an element preview it (e.g. accent swatches). */
+[data-accent='indigo']:not(html) {
+  --primary: oklch(0.53 0.21 277);
+  --primary-2: oklch(0.58 0.22 305);
+}
 .dark[data-accent='violet'] {
   --primary: oklch(0.7 0.18 300);
   --primary-foreground: oklch(0.16 0.04 300);

@@ -864,7 +864,12 @@
     "removeRate": "Remove rate",
     "templatesEmpty": "No quick-add templates yet. Save one from the add sheet.",
     "templateDeleted": "Template deleted",
-    "saved": "Settings saved"
+    "saved": "Settings saved",
+    "addSampleData": "Add sample data",
+    "removeSampleData": "Remove sample data",
+    "removeSampleDataTitle": "Remove sample data?",
+    "removeSampleDataBody": "Only the example records are removed. Anything you added yourself stays.",
+    "sourceCode": "Source code"
   },
   "storage": {
     "title": "Storage",
@@ -876,7 +881,14 @@
     "denied": "The browser declined. Installing the app or bookmarking it usually helps — keep backups too.",
     "usage": "{used} used of {quota}",
     "usageUnknown": "Usage unavailable",
-    "records": "{count, plural, one {# record} other {# records}}"
+    "records": "{count, plural, one {# record} other {# records}}",
+    "offlineLabel": "Offline mode",
+    "offlineReady": "Ready. DhanNest works without internet on this device.",
+    "offlinePending": "Getting ready… keep the app open for a moment while online.",
+    "offlineUnsupported": "This browser can't keep DhanNest available offline.",
+    "persistenceLabel": "Persistent storage",
+    "usageLabel": "Space used",
+    "checking": "Checking…"
   },
   "backup": {
     "title": "Backup & restore",
@@ -1087,6 +1099,8 @@
     "installTitle": "Install DhanNest",
     "installBody": "Add DhanNest to your home screen for a full-screen, offline app.",
     "iosHint": "Tap Share, then “Add to Home Screen”.",
+    "menuHint": "Use your browser's Install app or Add to Home Screen option, when available.",
+    "installed": "Installed on this device",
     "updateAvailable": "A new version is ready",
     "reload": "Update",
     "offlineReady": "Ready to work offline"

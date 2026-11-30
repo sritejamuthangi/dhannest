@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 import { SITE } from './src/config/site';
@@ -8,6 +10,11 @@ import { securityHeaders } from './src/config/security';
 assertValidSiteConfig(SITE);
 
 const isDev = process.env.NODE_ENV === 'development';
+
+/** The app version shown in Settings, diagnostics and backups comes from package.json. */
+const { version: appVersion } = JSON.parse(
+  readFileSync(join(process.cwd(), 'package.json'), 'utf8'),
+) as { version: string };
 
 type RedirectList = NonNullable<Awaited<ReturnType<NonNullable<NextConfig['redirects']>>>>;
 
@@ -35,6 +42,7 @@ function oldDomainRedirects(): RedirectList {
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  env: { NEXT_PUBLIC_APP_VERSION: appVersion },
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {

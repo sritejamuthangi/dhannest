@@ -53,6 +53,11 @@ own Google Drive. There is no DhanNest server that stores user data.
 - Serwist (configurator mode) builds `public/sw.js` **after** `next build` and precaches every
   prerendered route plus static assets. Fonts and other runtime assets use runtime caching.
   `/` offline falls back to a precached launcher that forwards to the last used locale.
+- RSC navigation requests receive the cached HTML shell. Next then performs a document
+  navigation, also from cache, rather than depending on state-specific server payloads. Local
+  person/group query parameters therefore stay on the device once the worker controls it.
+- Updates install in the background and wait for the Update action. Settings shows storage
+  durability, real usage, offline readiness and installation controls. See `docs/PWA.md`.
 
 ## State
 

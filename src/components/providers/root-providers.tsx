@@ -4,6 +4,7 @@ import { LazyMotion, MotionConfig } from 'motion/react';
 import { ThemeProvider, useTheme } from 'next-themes';
 import { useCallback, useSyncExternalStore, type ReactNode } from 'react';
 import { Toaster } from 'sonner';
+import { ServiceWorkerManager } from '@/components/pwa/service-worker';
 import { TooltipProvider } from '@/components/ui/overlays';
 
 const loadMotionFeatures = () => import('@/lib/motion-features').then((mod) => mod.default);
@@ -64,6 +65,7 @@ export function RootProviders({ children, dir }: { children: ReactNode; dir: 'lt
           <TooltipProvider delayDuration={400}>
             {children}
             <ThemedToaster dir={dir} />
+            <ServiceWorkerManager />
           </TooltipProvider>
         </MotionConfig>
       </LazyMotion>
