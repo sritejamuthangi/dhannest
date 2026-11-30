@@ -64,6 +64,7 @@ const eslintConfig = defineConfig([
   },
   globalIgnores([
     '.next/**',
+    '.scratch/**',
     'out/**',
     'build/**',
     'coverage/**',

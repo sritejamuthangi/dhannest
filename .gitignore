@@ -47,6 +47,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# local scratch (screenshots, experiments)
+/.scratch
+
 # editors
 .idea
 .vscode/*

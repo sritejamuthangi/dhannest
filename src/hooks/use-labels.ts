@@ -1,0 +1,54 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { useMemo } from 'react';
+import type { Account, Category, Person } from '@/core/domain';
+import { useAppData } from '@/components/providers/app-data';
+
+type CategoryDefaultKey = 'food';
+type AccountDefaultKey = 'cash';
+
+/**
+ * Display names for records. Default categories/accounts store a translation key and are named
+ * in the current language at render time; stored data is never rewritten on language change.
+ */
+export function useLabels() {
+  const tCategories = useTranslations('categories');
+  const tAccounts = useTranslations('accounts');
+  const tPeople = useTranslations('people');
+  const { categoriesById, accountsById, peopleById } = useAppData();
+
+  return useMemo(() => {
+    const categoryName = (category: Category | undefined | null): string => {
+      if (!category) return tCategories('uncategorized');
+      if (category.name) return category.name;
+      const key = `defaults.${category.nameKey ?? ''}`;
+      return category.nameKey && tCategories.has(key as `defaults.${CategoryDefaultKey}`)
+        ? tCategories(key as `defaults.${CategoryDefaultKey}`)
+        : tCategories('uncategorized');
+    };
+    const accountName = (account: Account | undefined | null): string => {
+      if (!account) return '—';
+      if (account.name) return account.name;
+      const key = `defaultNames.${account.nameKey ?? ''}`;
+      return account.nameKey && tAccounts.has(key as `defaultNames.${AccountDefaultKey}`)
+        ? tAccounts(key as `defaultNames.${AccountDefaultKey}`)
+        : tAccounts(`types.${account.type}`);
+    };
+    const personName = (person: Person | undefined | null): string => {
+      if (!person) return '—';
+      if (person.isSelf) return tPeople('you');
+      return person.name;
+    };
+    return {
+      categoryName,
+      accountName,
+      personName,
+      category: (id: string | null | undefined) =>
+        categoryName(id ? categoriesById.get(id) : undefined),
+      account: (id: string | null | undefined) =>
+        accountName(id ? accountsById.get(id) : undefined),
+      person: (id: string | null | undefined) => personName(id ? peopleById.get(id) : undefined),
+    };
+  }, [tCategories, tAccounts, tPeople, categoriesById, accountsById, peopleById]);
+}

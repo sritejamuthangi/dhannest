@@ -1,0 +1,62 @@
+'use client';
+
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import type { TransactionType } from '@/core/domain';
+
+/** How the fast-entry sheet should open. */
+export interface EntryPreset {
+  type?: TransactionType;
+  split?: boolean;
+  templateId?: string;
+  editTransactionId?: string;
+  editSharedExpenseId?: string;
+  groupId?: string;
+  personIds?: string[];
+  text?: string;
+  repeatLast?: boolean;
+}
+
+interface UiState {
+  entryOpen: boolean;
+  entryPreset: EntryPreset;
+  /** Bumps every time the entry sheet opens so forms can reset. */
+  entryNonce: number;
+  openEntry: (preset?: EntryPreset) => void;
+  closeEntry: () => void;
+  paletteOpen: boolean;
+  setPaletteOpen: (open: boolean) => void;
+  /** null = automatic (collapsed on tablets, expanded on laptops). */
+  sidebarCollapsed: boolean | null;
+  setSidebarCollapsed: (collapsed: boolean | null) => void;
+  searchFocusNonce: number;
+  requestSearchFocus: () => void;
+}
+
+export const useUiStore = create<UiState>()(
+  persist(
+    (set) => ({
+      entryOpen: false,
+      entryPreset: {},
+      entryNonce: 0,
+      openEntry: (preset = {}) =>
+        set((state) => ({
+          entryOpen: true,
+          entryPreset: preset,
+          entryNonce: state.entryNonce + 1,
+        })),
+      closeEntry: () => set({ entryOpen: false }),
+      paletteOpen: false,
+      setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
+      sidebarCollapsed: null,
+      setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
+      searchFocusNonce: 0,
+      requestSearchFocus: () => set((state) => ({ searchFocusNonce: state.searchFocusNonce + 1 })),
+    }),
+    {
+      name: 'dhannest:ui',
+      // Only layout preferences are persisted (never financial data).
+      partialize: (state) => ({ sidebarCollapsed: state.sidebarCollapsed }),
+    },
+  ),
+);
