@@ -76,8 +76,9 @@ pairwise debts allocated proportionally to creditors; balances per currency; gre
   `docs/BACKUP_FORMAT.md`.
 - Google Drive backup uses Google Identity Services token flow (`drive.appdata`), tokens in
   memory only.
-- Sync is opt-in: every change becomes an operation `{opId, deviceId, hlc, entity, op,
-payload}`; merge is deterministic per-field last-write-wins on HLC with tombstones; concurrent
+- Sync is opt-in: every change becomes an operation
+  `{opId, deviceId, hlc, entity, op, payload}`; merge is deterministic per-field last-write-wins
+  on HLC with tombstones; concurrent
   conflicting edits are preserved for a resolve screen. Shared groups use a `drive.file` file
   per group. See `docs/SYNC.md`.
 

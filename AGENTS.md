@@ -16,8 +16,8 @@ Read `docs/ARCHITECTURE.md` before changing structure. Feature docs live in `doc
    user-entered manual rates.
 4. **Storage durability.** Request `navigator.storage.persist()` and surface storage status and
    usage in Settings.
-5. **Ports and adapters.** `UI → services → repository interfaces (src/core/repositories) →
-adapters (src/infrastructure/*)`. UI code (`src/app`, `src/features`, `src/components`,
+5. **Ports and adapters.** UI → services → repository interfaces (`src/core/repositories`) →
+   adapters (`src/infrastructure/*`). UI code (`src/app`, `src/features`, `src/components`,
    `src/hooks`) must never import `dexie` or infrastructure directly; it goes through
    `src/lib/services.ts` (the composition root). ESLint enforces the Dexie rule. Sync goes through
    the `SyncAdapter` interface so a future backend can replace Drive.
