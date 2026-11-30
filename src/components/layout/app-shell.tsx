@@ -4,6 +4,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 import { useEffect, type ReactNode } from 'react';
 import { AppDataProvider, useAppData } from '@/components/providers/app-data';
+import { FastEntrySheet } from '@/features/entry/fast-entry-sheet';
+import { OnboardingOverlay } from '@/features/onboarding/onboarding-overlay';
 import { useHotkeys } from '@/hooks/use-hotkeys';
 import { useServices } from '@/hooks/use-live-query';
 import type { AppLocale } from '@/i18n/config';
@@ -125,10 +127,17 @@ function ShellChrome({ children }: { children: ReactNode }) {
       </div>
       <BottomTabBar />
       <CommandPalette />
+      <FastEntrySheet />
+      <OnboardingGate />
       <PreferenceSync />
       <StoragePersistence />
     </div>
   );
+}
+
+function OnboardingGate() {
+  const { settings } = useAppData();
+  return settings.onboardingCompleted ? null : <OnboardingOverlay />;
 }
 
 /** Client-side app frame: data providers, navigation, global shortcuts and dialogs. */

@@ -46,6 +46,10 @@ export function useLabels() {
       personName,
       category: (id: string | null | undefined) =>
         categoryName(id ? categoriesById.get(id) : undefined),
+      categoryIcon: (id: string | null | undefined): string =>
+        (id ? categoriesById.get(id)?.icon : undefined) ?? 'tag',
+      categoryColor: (id: string | null | undefined): string =>
+        (id ? categoriesById.get(id)?.color : undefined) ?? 'slate',
       account: (id: string | null | undefined) =>
         accountName(id ? accountsById.get(id) : undefined),
       person: (id: string | null | undefined) => personName(id ? peopleById.get(id) : undefined),

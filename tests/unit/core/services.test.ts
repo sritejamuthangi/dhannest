@@ -554,18 +554,18 @@ describe('recurring transactions', () => {
 });
 
 describe('sample data', () => {
-  it('loads a realistic dataset including the "you owe 8" example and removes it cleanly', async () => {
+  it('loads a realistic dataset including the "you owe 800" example and removes it cleanly', async () => {
     const { services, db } = createTestServices();
     await onboard(services, true);
     expect(await services.sampleData.has()).toBe(true);
     const selfIds = selfIdsOf(await db.people.toArray());
     const people = await db.people.toArray();
-    const ravi = people.find((person) => person.name === 'sample.ravi');
+    const ravi = people.find((person) => person.name === 'ravi');
     expect(ravi).toBeDefined();
     const expenses = (await db.sharedExpenses.toArray()).filter(
       (expense) => expense.groupId === null,
     );
-    expect(balanceWithPerson(selfIds, ravi?.id ?? '', expenses, []).get('INR')).toBe(-800);
+    expect(balanceWithPerson(selfIds, ravi?.id ?? '', expenses, []).get('INR')).toBe(-80000);
 
     await services.sampleData.remove();
     expect(await services.sampleData.has()).toBe(false);
@@ -573,5 +573,38 @@ describe('sample data', () => {
     expect(await db.transactions.count()).toBe(0);
     expect((await db.people.toArray()).every((person) => person.isSelf)).toBe(true);
     expect(await db.accounts.get(DEFAULT_CASH_ACCOUNT_ID)).toBeDefined();
+  });
+});
+
+describe('quick templates', () => {
+  it('creates, reorders by recent use and removes templates', async () => {
+    const { services, tick } = createTestServices();
+    await onboard(services);
+    const personA = crypto.randomUUID();
+    const personB = crypto.randomUUID();
+    const first = await services.templates.create({
+      name: '  Coffee  ',
+      type: 'expense',
+      amount: 15000,
+      currency: 'INR',
+      note: 'Morning coffee',
+      personIds: [personA, personA, personB],
+    });
+    expect(first.name).toBe('Coffee');
+    expect(first.personIds).toEqual([personA, personB]);
+    tick();
+    const second = await services.templates.create({ name: 'Salary', type: 'income' });
+    expect((await services.templates.list()).map((template) => template.name)).toEqual([
+      'Salary',
+      'Coffee',
+    ]);
+    tick();
+    await services.templates.touch(first.id);
+    expect((await services.templates.list())[0]?.name).toBe('Coffee');
+    await services.templates.remove(second.id);
+    expect((await services.templates.list()).map((template) => template.name)).toEqual(['Coffee']);
+    await expect(
+      services.templates.create({ name: '   ', type: 'expense' }),
+    ).rejects.toBeInstanceOf(DomainError);
   });
 });

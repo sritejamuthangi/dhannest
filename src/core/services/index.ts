@@ -9,6 +9,7 @@ import { createRecurringService } from './recurring';
 import { hasSampleData, loadSampleData, removeSampleData, type Translate } from './sample-data';
 import { createSettingsService } from './settings';
 import { createSharedExpenseService } from './shared-expenses';
+import { createTemplateService } from './templates';
 import { createTransactionService } from './transactions';
 import type { CurrencyCode, IsoDate } from '@/core/domain';
 
@@ -31,6 +32,7 @@ export function createAppServices(deps: AppServiceDeps) {
   const categories = createCategoryService(ctx);
   const transactions = createTransactionService(ctx);
   const budgets = createBudgetService(ctx);
+  const templates = createTemplateService(ctx);
   const recurring = createRecurringService(ctx, transactions);
   const people = createPeopleService(ctx);
   const sharedExpenses = createSharedExpenseService(ctx, transactions);
@@ -48,6 +50,7 @@ export function createAppServices(deps: AppServiceDeps) {
     categories,
     transactions,
     budgets,
+    templates,
     recurring,
     people,
     sharedExpenses,
@@ -72,10 +75,12 @@ export * from './context';
 export * from './defaults';
 export * from './onboarding';
 export * from './people';
+export * from './quick-entry';
 export * from './recurring';
 export * from './reports';
 export * from './sample-data';
 export * from './settings';
 export * from './shared-expenses';
 export * from './splits';
+export * from './templates';
 export * from './transactions';

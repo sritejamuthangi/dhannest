@@ -16,8 +16,32 @@ import type { RecurringService } from './recurring';
 import type { SharedExpenseService } from './shared-expenses';
 import type { TransactionService } from './transactions';
 
-/** Translator for sample-data text (keys under `sample.*`). */
-export type Translate = (key: string) => string;
+/** Text keys used by sample data, relative to the `sample` message namespace. */
+export type SampleTextKey =
+  | 'bank'
+  | 'card'
+  | 'ravi'
+  | 'priya'
+  | 'trip'
+  | 'notes.groceries'
+  | 'notes.metro'
+  | 'notes.lunch'
+  | 'notes.internet'
+  | 'notes.shoes'
+  | 'notes.fuel'
+  | 'notes.streaming'
+  | 'notes.pharmacy'
+  | 'notes.dinner'
+  | 'notes.course'
+  | 'notes.salary'
+  | 'notes.atm'
+  | 'notes.rent'
+  | 'notes.movie'
+  | 'notes.hotel'
+  | 'notes.cab';
+
+/** Translator for sample-data text (keys under the `sample` namespace). */
+export type Translate = (key: SampleTextKey) => string;
 
 const sampleId = (key: string) => stableId(`dhannest:sample:${key}`);
 
@@ -68,11 +92,11 @@ export async function loadSampleData(
 
   const self = await deps.people.ensureSelf();
   await deps.accounts.create(
-    { name: t('sample.bank'), type: 'bank', currency, openingBalance: money(42000), color: 'sky' },
+    { name: t('bank'), type: 'bank', currency, openingBalance: money(42000), color: 'sky' },
     SAMPLE_IDS.bank,
   );
   await deps.accounts.create(
-    { name: t('sample.card'), type: 'card', currency, openingBalance: 0, color: 'violet' },
+    { name: t('card'), type: 'card', currency, openingBalance: 0, color: 'violet' },
     SAMPLE_IDS.card,
   );
   const cashAccount = await ctx.repos.accounts.get(DEFAULT_CASH_ACCOUNT_ID);
@@ -81,20 +105,20 @@ export async function loadSampleData(
       ? cashAccount.id
       : SAMPLE_IDS.bank;
 
-  const spend: [number, string, number, string, string][] = [
+  const spend: [number, string, number, string, SampleTextKey][] = [
     // [days ago, category key, amount (major), account, note key]
-    [1, 'groceries', 1850, SAMPLE_IDS.card, 'sample.notes.groceries'],
-    [2, 'transport', 240, cash, 'sample.notes.metro'],
-    [3, 'diningOut', 760, SAMPLE_IDS.card, 'sample.notes.lunch'],
-    [5, 'bills', 1199, SAMPLE_IDS.bank, 'sample.notes.internet'],
-    [8, 'shopping', 2499, SAMPLE_IDS.card, 'sample.notes.shoes'],
-    [11, 'fuel', 1500, SAMPLE_IDS.card, 'sample.notes.fuel'],
-    [13, 'entertainment', 649, SAMPLE_IDS.card, 'sample.notes.streaming'],
-    [16, 'health', 420, cash, 'sample.notes.pharmacy'],
-    [21, 'groceries', 2310, SAMPLE_IDS.card, 'sample.notes.groceries'],
-    [26, 'diningOut', 980, SAMPLE_IDS.card, 'sample.notes.dinner'],
-    [33, 'education', 1200, SAMPLE_IDS.bank, 'sample.notes.course'],
-    [38, 'groceries', 1675, SAMPLE_IDS.card, 'sample.notes.groceries'],
+    [1, 'groceries', 1850, SAMPLE_IDS.card, 'notes.groceries'],
+    [2, 'transport', 240, cash, 'notes.metro'],
+    [3, 'diningOut', 760, SAMPLE_IDS.card, 'notes.lunch'],
+    [5, 'bills', 1199, SAMPLE_IDS.bank, 'notes.internet'],
+    [8, 'shopping', 2499, SAMPLE_IDS.card, 'notes.shoes'],
+    [11, 'fuel', 1500, SAMPLE_IDS.card, 'notes.fuel'],
+    [13, 'entertainment', 649, SAMPLE_IDS.card, 'notes.streaming'],
+    [16, 'health', 420, cash, 'notes.pharmacy'],
+    [21, 'groceries', 2310, SAMPLE_IDS.card, 'notes.groceries'],
+    [26, 'diningOut', 980, SAMPLE_IDS.card, 'notes.dinner'],
+    [33, 'education', 1200, SAMPLE_IDS.bank, 'notes.course'],
+    [38, 'groceries', 1675, SAMPLE_IDS.card, 'notes.groceries'],
   ];
   for (const [daysAgo, category, amount, accountId, noteKey] of spend) {
     await deps.transactions.create(
@@ -122,7 +146,7 @@ export async function loadSampleData(
         amount: money(65000),
         categoryId: cat('salary'),
         date: `${month}-01`,
-        note: t('sample.notes.salary'),
+        note: t('notes.salary'),
         tags,
       },
       {},
@@ -137,7 +161,7 @@ export async function loadSampleData(
         toAccountId: cash,
         amount: money(3000),
         date: addDays(today, -6),
-        note: t('sample.notes.atm'),
+        note: t('notes.atm'),
         tags,
       },
       {},
@@ -152,7 +176,7 @@ export async function loadSampleData(
       amount: money(18000),
       categoryId: cat('housing'),
       date: `${lastMonth}-05`,
-      note: t('sample.notes.rent'),
+      note: t('notes.rent'),
       tags,
       frequency: 'monthly',
     },
@@ -160,11 +184,11 @@ export async function loadSampleData(
   );
   await deps.recurring.materializeDue(today);
 
-  await deps.people.create({ name: t('sample.ravi') }, SAMPLE_IDS.ravi);
-  await deps.people.create({ name: t('sample.priya') }, SAMPLE_IDS.priya);
+  await deps.people.create({ name: t('ravi') }, SAMPLE_IDS.ravi);
+  await deps.people.create({ name: t('priya') }, SAMPLE_IDS.priya);
   await deps.people.createGroup(
     {
-      name: t('sample.trip'),
+      name: t('trip'),
       memberIds: [self.id, SAMPLE_IDS.ravi, SAMPLE_IDS.priya],
       currency,
       icon: 'mountain',
@@ -172,14 +196,15 @@ export async function loadSampleData(
     SAMPLE_IDS.trip,
   );
 
-  // The classic example: Ravi paid 20 (my share 10); I paid 10 (Ravi's share 2) → I owe Ravi 8.
+  // Realistic version of the classic example: Ravi paid 2,000 (my share 1,000); I paid 1,000
+  // (Ravi's share 200) → I owe Ravi 800.
   await deps.sharedExpenses.create({
     date: addDays(today, -4),
-    description: t('sample.notes.dinner'),
+    description: t('notes.dinner'),
     categoryId: cat('diningOut'),
     currency,
-    totalAmount: money(20),
-    payers: [{ personId: SAMPLE_IDS.ravi, paidAmount: money(20) }],
+    totalAmount: money(2000),
+    payers: [{ personId: SAMPLE_IDS.ravi, paidAmount: money(2000) }],
     splitMode: 'equal',
     splitInputs: [
       { personId: self.id, value: 1 },
@@ -188,15 +213,15 @@ export async function loadSampleData(
   });
   await deps.sharedExpenses.create({
     date: addDays(today, -3),
-    description: t('sample.notes.movie'),
+    description: t('notes.movie'),
     categoryId: cat('entertainment'),
     currency,
-    totalAmount: money(10),
-    payers: [{ personId: self.id, paidAmount: money(10) }],
+    totalAmount: money(1000),
+    payers: [{ personId: self.id, paidAmount: money(1000) }],
     splitMode: 'exact',
     splitInputs: [
-      { personId: self.id, value: money(8) },
-      { personId: SAMPLE_IDS.ravi, value: money(2) },
+      { personId: self.id, value: money(800) },
+      { personId: SAMPLE_IDS.ravi, value: money(200) },
     ],
     accountId: cash,
   });
@@ -204,7 +229,7 @@ export async function loadSampleData(
   await deps.sharedExpenses.create({
     groupId: SAMPLE_IDS.trip,
     date: addDays(today, -9),
-    description: t('sample.notes.hotel'),
+    description: t('notes.hotel'),
     categoryId: cat('travel'),
     currency,
     totalAmount: money(9000),
@@ -215,7 +240,7 @@ export async function loadSampleData(
   await deps.sharedExpenses.create({
     groupId: SAMPLE_IDS.trip,
     date: addDays(today, -8),
-    description: t('sample.notes.cab'),
+    description: t('notes.cab'),
     categoryId: cat('transport'),
     currency,
     totalAmount: money(1800),
