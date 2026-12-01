@@ -1016,7 +1016,18 @@
     "noConflicts": "No conflicts",
     "newActivity": "{count, plural, one {# new change synced} other {# new changes synced}}",
     "firstSyncTitle": "Existing sync data found",
-    "firstSyncBody": "Drive already has DhanNest data from another device. It will be merged with this device's data — nothing is deleted."
+    "firstSyncBody": "Drive already has DhanNest data from another device. It will be merged with this device's data — nothing is deleted.",
+    "enabled": "Sync on",
+    "disabled": "Sync off",
+    "connect": "Connect Google Drive",
+    "disconnect": "Disconnect",
+    "encryptedOn": "Encryption on",
+    "encryptedOff": "Encryption off",
+    "passphraseSet": "Passphrase set (this session only)",
+    "enableTitle": "Turn on sync",
+    "enableBody": "Your data will be merged with other devices signed in to this Google Drive.",
+    "turnOnToggle": "Encrypt sync data",
+    "passphraseHint": "Encrypt sync data with a passphrase. Use the same passphrase on every device."
   },
   "sharedGroups": {
     "title": "Share this group",

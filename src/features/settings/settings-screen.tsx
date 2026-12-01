@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { PageHeader } from '@/components/layout/page-header';
 import { BackupSection } from '@/features/backup/backup-section';
 import { DriveSection } from '@/features/backup/drive-section';
+import { SyncSection } from './sync-section';
 import { DangerZoneSection } from './danger-zone';
 import { FeedbackSection } from './feedback-section';
 import { AboutSection, SampleDataSection } from './info-sections';
@@ -23,6 +24,7 @@ export function SettingsScreen() {
         <AppearanceSection />
         <BackupSection />
         <DriveSection />
+        <SyncSection />
         <FeedbackSection />
         <DangerZoneSection />
         <StorageSection />

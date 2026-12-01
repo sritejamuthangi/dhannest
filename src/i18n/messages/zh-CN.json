@@ -1016,7 +1016,18 @@
     "noConflicts": "无冲突",
     "newActivity": "{count, plural, one {# 个新更改已同步} other {# 个新更改已同步}}",
     "firstSyncTitle": "发现已有同步数据",
-    "firstSyncBody": "Drive 已有来自其他设备的 DhanNest 数据。将与此设备的数据合并 · 不会删除任何内容。"
+    "firstSyncBody": "Drive 已有来自其他设备的 DhanNest 数据。将与此设备的数据合并 · 不会删除任何内容。",
+    "enabled": "Sync on",
+    "disabled": "Sync off",
+    "connect": "Connect Google Drive",
+    "disconnect": "Disconnect",
+    "encryptedOn": "Encryption on",
+    "encryptedOff": "Encryption off",
+    "passphraseSet": "Passphrase set (this session only)",
+    "enableTitle": "Turn on sync",
+    "enableBody": "Your data will be merged with other devices signed in to this Google Drive.",
+    "turnOnToggle": "Encrypt sync data",
+    "passphraseHint": "Encrypt sync data with a passphrase. Use the same passphrase on every device."
   },
   "sharedGroups": {
     "title": "分享此群组",

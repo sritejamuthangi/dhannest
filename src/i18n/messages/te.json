@@ -1016,7 +1016,18 @@
     "noConflicts": "విభేదాలు లేవు",
     "newActivity": "{count, plural, one {# కొత్త మార్పు సింక్ అయింది} other {# కొత్త మార్పులు సింక్ అయ్యాయి}}",
     "firstSyncTitle": "ఇప్పటికే ఉన్న సింక్ డేటా కనబడింది",
-    "firstSyncBody": "Driveలో ఇప్పటికే మరో పరికరం నుండి DhanNest డేటా ఉంది. దాన్ని ఈ పరికరం డేటాతో కలుపుతాం — ఏదీ తొలగించబడదు."
+    "firstSyncBody": "Driveలో ఇప్పటికే మరో పరికరం నుండి DhanNest డేటా ఉంది. దాన్ని ఈ పరికరం డేటాతో కలుపుతాం — ఏదీ తొలగించబడదు.",
+    "enabled": "Sync on",
+    "disabled": "Sync off",
+    "connect": "Connect Google Drive",
+    "disconnect": "Disconnect",
+    "encryptedOn": "Encryption on",
+    "encryptedOff": "Encryption off",
+    "passphraseSet": "Passphrase set (this session only)",
+    "enableTitle": "Turn on sync",
+    "enableBody": "Your data will be merged with other devices signed in to this Google Drive.",
+    "turnOnToggle": "Encrypt sync data",
+    "passphraseHint": "Encrypt sync data with a passphrase. Use the same passphrase on every device."
   },
   "sharedGroups": {
     "title": "ఈ గ్రూప్‌ను షేర్ చేయండి",
