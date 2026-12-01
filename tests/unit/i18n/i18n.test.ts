@@ -48,6 +48,19 @@ describe('message catalogs', () => {
     }
   });
 
+  it('keeps locales marked complete actually translated', () => {
+    for (const locale of LOCALES) {
+      if (locale === 'en' || LOCALE_META[locale].status !== 'complete') continue;
+      const target = flatten(read(locale));
+      const english = [...source].filter(([key, message]) => target.get(key) === message);
+      // Brand names and placeholder-only messages ("{amount}", "GitHub") may match English.
+      expect(
+        english.length / source.size,
+        `${locale}: ${english.length} English values`,
+      ).toBeLessThan(0.05);
+    }
+  });
+
   it('extracts ICU arguments', () => {
     expect(placeholders('You owe {amount}')).toEqual(['amount']);
     expect(placeholders('{count, plural, one {# item} other {# items}}')).toEqual(['count']);
