@@ -161,14 +161,15 @@ function findExplicitDate(text: string): (Range & { date: IsoDate }) | null {
   return { start, end: start + match[1].length, date: match[1] };
 }
 
-function findDateWord(
-  text: string,
-  words: readonly string[],
-): (Range & { kind: 'today' | 'yesterday' }) | null {
-  const sorted = [...words].filter(Boolean).sort((a, b) => b.length - a.length);
+/** Longest localized date word ("yesterday", "कल", "నిన్న"…) found in the text. */
+function findDateWord(text: string, words: readonly string[], locale: string): Range | null {
+  const sorted = words
+    .map((word) => normalize(word, locale).trim())
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
   for (const word of sorted) {
     const range = findPhrase(text, word);
-    if (range) return { ...range, kind: 'yesterday' };
+    if (range) return range;
   }
   return null;
 }
@@ -277,9 +278,10 @@ export function parseQuickEntry(input: QuickEntryInput): QuickEntryResult {
 
   const explicitDate = findExplicitDate(masked);
   if (explicitDate) masked = mask(masked, explicitDate);
-  const yesterdayMatch = explicitDate ? null : findDateWord(masked, words.yesterday);
+  const yesterdayMatch = explicitDate ? null : findDateWord(masked, words.yesterday, locale);
   if (yesterdayMatch) masked = mask(masked, yesterdayMatch);
-  const todayMatch = explicitDate || yesterdayMatch ? null : findDateWord(masked, words.today);
+  const todayMatch =
+    explicitDate || yesterdayMatch ? null : findDateWord(masked, words.today, locale);
   if (todayMatch) masked = mask(masked, todayMatch);
 
   const transfer = words.transfer.some((word) => containsPhrase(masked, normalize(word, locale)));

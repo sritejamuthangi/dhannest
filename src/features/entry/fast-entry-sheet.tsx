@@ -133,7 +133,7 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
           id: category.id,
           label: labels.categoryName(category),
           kind: category.kind,
-          keywords: category.keywords,
+          keywords: [...category.keywords, ...labels.categoryKeywords(category)],
           parentId: category.parentId,
         })),
     [categories, labels],

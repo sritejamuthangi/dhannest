@@ -166,6 +166,58 @@ describe('parseQuickEntry', () => {
     expect(result.note).toBe('餐饮');
   });
 
+  it('understands Hindi trigger words, names and category keywords', () => {
+    const result = parse('चाय 20 रवि के साथ कल', {
+      locale: 'hi',
+      categories: [
+        {
+          id: 'food',
+          label: 'खाना-पीना',
+          kind: 'expense',
+          keywords: ['tea', 'चाय'],
+          parentId: null,
+        },
+      ],
+      people: [
+        { id: 'self', name: 'Me', isSelf: true },
+        { id: 'ravi', name: 'रवि', isSelf: false },
+      ],
+      words: {
+        with: ['with', 'के साथ'],
+        paidBy: ['ने चुकाया'],
+        today: ['आज'],
+        yesterday: ['कल'],
+        income: ['वेतन'],
+        transfer: ['ट्रांसफ़र'],
+      },
+    });
+    expect(result.amount).toBe(2000);
+    expect(result.categoryId).toBe('food');
+    expect(result.personIds).toEqual(['ravi']);
+    expect(result.date).toBe('2026-03-14');
+    expect(result.note).toBe('चाय');
+  });
+
+  it('matches Telugu date words without breaking on vowel signs', () => {
+    const result = parse('భోజనం 300 నిన్న', {
+      locale: 'te',
+      categories: [
+        {
+          id: 'food',
+          label: 'ఆహారం',
+          kind: 'expense',
+          keywords: ['భోజనం'],
+          parentId: null,
+        },
+      ],
+      words: { ...words, yesterday: ['yesterday', 'నిన్న'], today: ['today', 'ఈరోజు'] },
+    });
+    expect(result.amount).toBe(30000);
+    expect(result.categoryId).toBe('food');
+    expect(result.date).toBe('2026-03-14');
+    expect(result.note).toBe('భోజనం');
+  });
+
   it('returns safe defaults for empty text', () => {
     const result = parse('   ');
     expect(result).toMatchObject({

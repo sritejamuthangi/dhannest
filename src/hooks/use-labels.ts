@@ -3,9 +3,11 @@
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import type { Account, Category, Person } from '@/core/domain';
+import { splitTriggerWords } from '@/core/services/quick-entry';
 import { useAppData } from '@/components/providers/app-data';
 
 type CategoryDefaultKey = 'food';
+type CategoryKeywordKey = 'food';
 type AccountDefaultKey = 'cash';
 
 /**
@@ -27,6 +29,14 @@ export function useLabels() {
         ? tCategories(key as `defaults.${CategoryDefaultKey}`)
         : tCategories('uncategorized');
     };
+    /** Smart-entry words for default categories in the current language (never stored). */
+    const categoryKeywords = (category: Category): string[] => {
+      if (!category.nameKey) return [];
+      const key = `keywords.${category.nameKey}`;
+      return tCategories.has(key as `keywords.${CategoryKeywordKey}`)
+        ? splitTriggerWords(tCategories(key as `keywords.${CategoryKeywordKey}`))
+        : [];
+    };
     const accountName = (account: Account | undefined | null): string => {
       if (!account) return '—';
       if (account.name) return account.name;
@@ -42,6 +52,7 @@ export function useLabels() {
     };
     return {
       categoryName,
+      categoryKeywords,
       accountName,
       personName,
       category: (id: string | null | undefined) =>
