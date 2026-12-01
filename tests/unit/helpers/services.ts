@@ -1,7 +1,7 @@
 import { cryptoIdGenerator, type Clock } from '@/core/domain';
 import { createAppServices } from '@/core/services';
 import { createLocalAdapters, DhanNestDB } from '@/infrastructure/storage-local';
-import type { DriveBackupPort } from '@/core/repositories';
+import type { DriveBackupPort, SyncAdapter } from '@/core/repositories';
 
 /** No-op Drive port: deployments without an OAuth client id and unit tests. */
 const disabledDrivePort: DriveBackupPort = {
@@ -23,6 +23,7 @@ const disabledDrivePort: DriveBackupPort = {
 export function createTestServices(
   startIso = '2026-03-15T10:00:00.000Z',
   drive: DriveBackupPort = disabledDrivePort,
+  syncAdapter?: SyncAdapter,
 ) {
   let current = new Date(startIso);
   const clock: Clock = { now: () => new Date(current) };
@@ -37,10 +38,13 @@ export function createTestServices(
     clock,
     ids: cryptoIdGenerator,
     drive,
+    syncStore: adapters.syncStore,
+    ...(syncAdapter ? { syncAdapter } : {}),
   });
   return {
     services,
     db,
+    store: adapters.syncStore,
     setNow(iso: string) {
       current = new Date(iso);
     },

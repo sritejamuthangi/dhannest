@@ -1,5 +1,17 @@
-import type { LiveQueryPort, MaintenancePort, StoragePort } from '@/core/repositories';
-import type { DriveBackupPort } from '@/core/repositories';
+import type {
+  DriveBackupPort,
+  LiveQueryPort,
+  MaintenancePort,
+  StoragePort,
+  SyncAdapter,
+  SyncStorePort,
+} from '@/core/repositories';
+import {
+  createSyncRecorder,
+  createSyncService,
+  disabledSyncAdapter,
+  withSyncRecording,
+} from '@/core/sync';
 import { createAccountService } from './accounts';
 import { createBudgetService } from './budgets';
 import { createCategoryService } from './categories';
@@ -22,12 +34,25 @@ export interface AppServiceDeps extends ServiceContext {
   maintenance: MaintenancePort;
   /** Google Drive backup adapter; optional so in-memory test doubles stay cheap. */
   drive?: DriveBackupPort;
+  /** Device-local sync bookkeeping (outbox, field clocks, conflicts). */
+  syncStore: SyncStorePort;
+  /** Transport for opt-in multi-device sync; omitted = sync unavailable. */
+  syncAdapter?: SyncAdapter;
 }
 
 /** Wires all services around a storage-agnostic context. */
 export function createAppServices(deps: AppServiceDeps) {
+  const syncAdapter = deps.syncAdapter ?? disabledSyncAdapter;
+  // While sync is on, every write through the repositories also records a sync operation.
+  const repos = syncAdapter.isConfigured()
+    ? withSyncRecording(
+        deps.repos,
+        createSyncRecorder({ store: deps.syncStore, clock: deps.clock, ids: deps.ids }),
+        deps.uow,
+      )
+    : deps.repos;
   const ctx: ServiceContext = {
-    repos: deps.repos,
+    repos,
     uow: deps.uow,
     clock: deps.clock,
     ids: deps.ids,
@@ -46,7 +71,7 @@ export function createAppServices(deps: AppServiceDeps) {
 
   return {
     ctx,
-    repos: deps.repos,
+    repos,
     live: deps.live,
     storage: deps.storage,
     maintenance: deps.maintenance,
@@ -83,6 +108,16 @@ export function createAppServices(deps: AppServiceDeps) {
     },
     /** Optional Google Drive backup backend (local-first: the archive is built on device first). */
     drive: createDriveService(ctx, { port: deps.drive ?? disabledDrivePort }),
+    /** Opt-in multi-device sync through the user's own Drive (see docs/SYNC.md). */
+    sync: createSyncService({
+      store: deps.syncStore,
+      adapter: syncAdapter,
+      rawRepos: deps.repos,
+      repos,
+      uow: deps.uow,
+      clock: deps.clock,
+      ids: deps.ids,
+    }),
     /** Undo a soft delete within the toast window. */
     undo: (receipt: DeletionReceipt) => restoreReceipt(ctx, receipt),
   };

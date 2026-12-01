@@ -6,7 +6,11 @@
 import { cryptoIdGenerator, systemClock } from '@/core/domain';
 import { createAppServices, type AppServices } from '@/core/services';
 import { createLocalAdapters } from '@/infrastructure/storage-local';
-import { createDriveBackupAdapter, GoogleDriveClient } from '@/infrastructure/google-drive';
+import {
+  createDriveBackupAdapter,
+  createDriveSyncAdapter,
+  GoogleDriveClient,
+} from '@/infrastructure/google-drive';
 import { SITE } from '@/config/site';
 
 let instance: AppServices | null = null;
@@ -28,6 +32,8 @@ export function getServices(): AppServices {
       clock: systemClock,
       ids: cryptoIdGenerator,
       drive: createDriveBackupAdapter(google),
+      syncStore: adapters.syncStore,
+      syncAdapter: createDriveSyncAdapter(google),
     });
   }
   return instance;

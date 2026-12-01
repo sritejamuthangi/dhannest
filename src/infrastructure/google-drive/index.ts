@@ -6,6 +6,7 @@ import type { DriveBackupFile, DriveBackupPort } from '@/core/repositories';
 import type { DriveFile, GoogleDriveClient } from './client';
 
 export { GoogleDriveClient, DRIVE_SCOPES, type DriveFile, type DriveScope } from './client';
+export { createDriveSyncAdapter } from './sync-adapter';
 
 /** Backups live in the private app folder, tagged so sync files never show up in the list. */
 const BACKUP_QUERY = "appProperties has { key='kind' and value='backup' } and trashed = false";

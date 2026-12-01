@@ -135,3 +135,4 @@ export interface MaintenancePort {
 }
 
 export * from './drive';
+export * from './sync';

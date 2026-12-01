@@ -30,11 +30,13 @@ own Google Drive. There is no DhanNest server that stores user data.
 - `src/core/domain` — entity types and Zod schemas. Every record carries `id`, `createdAt`,
   `updatedAt`, `deletedAt`, `schemaVersion`. Money = integer minor units + ISO 4217 code.
 - `src/core/repositories` — repository interfaces (`EntityRepository<T>`), `UnitOfWork`
-  (atomic multi-table writes) and `LiveQueryPort` (reactive reads).
+  (atomic multi-table writes) and `LiveQueryPort` (reactive reads); sync ports
+  (`SyncOp`, `SyncStorePort`, `SyncAdapter`, `SyncError`).
 - `src/core/services` — framework-free logic. Split/balance/simplify math is pure and fully
   unit tested.
 - `src/core/backup` — versioned backup format, checksum, AES-GCM/PBKDF2 encryption, migrations.
-- `src/core/sync` — hybrid logical clock, operation log, per-field LWW merge, conflicts.
+- `src/core/sync` — change recorder (repository proxy writing ops to the outbox inside a unit of
+  work), hybrid logical clock, per-field LWW merge, conflict resolution; engine loads on demand.
 - `src/lib/services.ts` — the **composition root**: the only place that wires adapters to
   services. Swapping IndexedDB for a cloud backend means writing new adapters, not touching
   features.
@@ -97,11 +99,12 @@ currency and per context (outside groups / each group). See `docs/SHARED_EXPENSE
   REST API (`drive.appDataFolder`); the core service exports a fresh archive on the device and
   uploads it (encrypted when the user set a password). Not configured (no OAuth client id) hides the
   settings section. See `docs/BACKUP_FORMAT.md`.
-- Sync is opt-in: every change becomes an operation
-  `{opId, deviceId, hlc, entity, op, payload}`; merge is deterministic per-field last-write-wins
-  on HLC with tombstones; concurrent
-  conflicting edits are preserved for a resolve screen. Shared groups use a `drive.file` file
-  per group. See `docs/SYNC.md`.
+- Sync is opt-in: every change becomes an operation `{opId, deviceId, hlc, entity, op, payload}`
+  written to an IndexedDB outbox inside the same unit of work; pull merges deterministic
+  per-field last-write-wins on HLC with tombstones; push uploads numbered gzip batches to the
+  user's private Drive app folder, optionally AES-GCM encrypted with a PBKDF2 passphrase kept in
+  memory only. Concurrent conflicting edits are preserved for a resolve screen. Shared groups use
+  a `drive.file` file per group. See `docs/SYNC.md`.
 
 ## Plan (milestones, one Conventional Commit each)
 

@@ -4,12 +4,15 @@ import type {
   MaintenancePort,
   Repositories,
   StoragePort,
+  SyncStorePort,
   UnitOfWork,
 } from '@/core/repositories';
 import { DhanNestDB } from './db';
 import { createDexieRepositories } from './repositories';
+import { createDexieSyncStore } from './sync-store';
 
 export { DB_NAME, DhanNestDB, type MetaRecord } from './db';
+export { createDexieSyncStore } from './sync-store';
 
 export class DexieUnitOfWork implements UnitOfWork {
   constructor(private readonly db: DhanNestDB) {}
@@ -96,6 +99,7 @@ export interface LocalAdapters {
   live: LiveQueryPort;
   storage: StoragePort;
   maintenance: MaintenancePort;
+  syncStore: SyncStorePort;
 }
 
 export function createLocalAdapters(db: DhanNestDB = new DhanNestDB()): LocalAdapters {
@@ -106,5 +110,6 @@ export function createLocalAdapters(db: DhanNestDB = new DhanNestDB()): LocalAda
     live: dexieLiveQuery,
     storage: browserStorage,
     maintenance: createDexieMaintenance(db),
+    syncStore: createDexieSyncStore(db),
   };
 }
