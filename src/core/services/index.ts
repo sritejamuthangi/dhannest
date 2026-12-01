@@ -12,6 +12,7 @@ import { createSharedExpenseService } from './shared-expenses';
 import { createTemplateService } from './templates';
 import { createTransactionService } from './transactions';
 import type { CurrencyCode, IsoDate } from '@/core/domain';
+import type { BackupExportOptions, RestoreMode } from '@/core/backup/format';
 
 export interface AppServiceDeps extends ServiceContext {
   live: LiveQueryPort;
@@ -55,6 +56,21 @@ export function createAppServices(deps: AppServiceDeps) {
     people,
     sharedExpenses,
     onboarding,
+    // Compression and crypto stay out of the app shell and load only when requested.
+    backup: {
+      export: async (options: BackupExportOptions) => {
+        const { createBackupService } = await import('../backup/service');
+        return createBackupService(ctx).export(options);
+      },
+      inspect: async (bytes: Uint8Array, password?: string) => {
+        const { createBackupService } = await import('../backup/service');
+        return createBackupService(ctx).inspect(bytes, password);
+      },
+      restore: async (document: unknown, mode: RestoreMode) => {
+        const { createBackupService } = await import('../backup/service');
+        return createBackupService(ctx).restore(document, mode);
+      },
+    },
     sampleData: {
       has: () => hasSampleData(ctx),
       load: (options: { translate: Translate; currency: CurrencyCode; today: IsoDate }) =>

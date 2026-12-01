@@ -868,7 +868,7 @@
     "addSampleData": "Add sample data",
     "removeSampleData": "Remove sample data",
     "removeSampleDataTitle": "Remove sample data?",
-    "removeSampleDataBody": "Only the example records are removed. Anything you added yourself stays.",
+    "removeSampleDataBody": "Only identified example records are removed. Your own entries, and any accounts, friends or groups they use, stay.",
     "sourceCode": "Source code"
   },
   "storage": {
@@ -905,6 +905,12 @@
     "importTitle": "Restore from backup",
     "importBody": "Choose a DhanNest backup (.zip). You'll see a preview before anything changes.",
     "chooseFile": "Choose file",
+    "reading": "Reading backup…",
+    "restoreMode": "How to restore",
+    "sizeLimit": "ZIP files up to {size}.",
+    "deletedCount": "Includes {count, plural, one {# deleted record} other {# deleted records}} to preserve deletion history.",
+    "mergeConfirmTitle": "Merge this backup?",
+    "mergeConfirmBody": "Newer records and deletions in this backup will update matching items on this device. Other items are kept.",
     "encrypted": "This backup is password protected.",
     "unlock": "Unlock",
     "previewTitle": "Backup preview",

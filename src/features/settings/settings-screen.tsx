@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { PageHeader } from '@/components/layout/page-header';
+import { BackupSection } from '@/features/backup/backup-section';
 import { AboutSection, SampleDataSection } from './info-sections';
 import { InstallSection } from './install-section';
 import { AppearanceSection, GeneralSection } from './preferences-sections';
@@ -17,6 +18,7 @@ export function SettingsScreen() {
       <div className="mx-auto grid w-full max-w-3xl grid-cols-1 gap-8">
         <GeneralSection />
         <AppearanceSection />
+        <BackupSection />
         <StorageSection />
         <InstallSection />
         <SampleDataSection />

@@ -150,10 +150,12 @@ export function createSharedExpenseService(ctx: ServiceContext, transactions: Tr
     );
   }
 
-  async function create(input: SharedExpenseInput): Promise<SharedExpense> {
+  async function create(
+    input: SharedExpenseInput,
+    id: string = ids.newId(),
+  ): Promise<SharedExpense> {
     return uow.run(async () => {
       const selfIds = [...(await currentSelfIds())];
-      const id = ids.newId();
       const expense = await build(input, {
         id,
         createdAt: clock.now().toISOString(),

@@ -55,7 +55,25 @@ export const SAMPLE_IDS = {
   rent: sampleId('recurring:rent'),
   foodBudget: sampleId('budget:food'),
   shoppingBudget: sampleId('budget:shopping'),
+  dinner: sampleId('expense:dinner'),
+  movie: sampleId('expense:movie'),
+  hotel: sampleId('expense:hotel'),
+  cab: sampleId('expense:cab'),
 } as const;
+
+const SAMPLE_SPEND_DAYS = [1, 2, 3, 5, 8, 11, 13, 16, 21, 26, 33, 38];
+const SAMPLE_TRANSACTION_IDS = new Set([
+  ...SAMPLE_SPEND_DAYS.map((day) => sampleId(`transaction:spend:${day}`)),
+  sampleId('transaction:salary:0'),
+  sampleId('transaction:salary:1'),
+  sampleId('transaction:atm'),
+]);
+const SAMPLE_EXPENSE_IDS = new Set<string>([
+  SAMPLE_IDS.dinner,
+  SAMPLE_IDS.movie,
+  SAMPLE_IDS.hotel,
+  SAMPLE_IDS.cab,
+]);
 
 export const SAMPLE_TAG = 'sample';
 
@@ -69,8 +87,20 @@ export interface SampleDeps {
 }
 
 export async function hasSampleData(ctx: ServiceContext): Promise<boolean> {
-  const account = await ctx.repos.accounts.get(SAMPLE_IDS.bank);
-  return !!account && !account.deletedAt;
+  const [budgets, rules, expenses, transactions] = await Promise.all([
+    ctx.repos.budgets.list(),
+    ctx.repos.recurringRules.list(),
+    ctx.repos.sharedExpenses.list(),
+    ctx.repos.transactions.list(),
+  ]);
+  return (
+    budgets.some(
+      (record) => record.id === SAMPLE_IDS.foodBudget || record.id === SAMPLE_IDS.shoppingBudget,
+    ) ||
+    rules.some((record) => record.id === SAMPLE_IDS.rent) ||
+    expenses.some((record) => SAMPLE_EXPENSE_IDS.has(record.id)) ||
+    transactions.some((record) => SAMPLE_TRANSACTION_IDS.has(record.id))
+  );
 }
 
 /**
@@ -91,14 +121,16 @@ export async function loadSampleData(
   const cat = defaultCategoryId;
 
   const self = await deps.people.ensureSelf();
-  await deps.accounts.create(
-    { name: t('bank'), type: 'bank', currency, openingBalance: money(42000), color: 'sky' },
-    SAMPLE_IDS.bank,
-  );
-  await deps.accounts.create(
-    { name: t('card'), type: 'card', currency, openingBalance: 0, color: 'violet' },
-    SAMPLE_IDS.card,
-  );
+  if (!(await ctx.repos.accounts.get(SAMPLE_IDS.bank)))
+    await deps.accounts.create(
+      { name: t('bank'), type: 'bank', currency, openingBalance: money(42000), color: 'sky' },
+      SAMPLE_IDS.bank,
+    );
+  if (!(await ctx.repos.accounts.get(SAMPLE_IDS.card)))
+    await deps.accounts.create(
+      { name: t('card'), type: 'card', currency, openingBalance: 0, color: 'violet' },
+      SAMPLE_IDS.card,
+    );
   const cashAccount = await ctx.repos.accounts.get(DEFAULT_CASH_ACCOUNT_ID);
   const cash =
     cashAccount && !cashAccount.deletedAt && cashAccount.currency === currency
@@ -132,13 +164,13 @@ export async function loadSampleData(
         tags,
       },
       {},
-      { rememberAccount: false },
+      { rememberAccount: false, id: sampleId(`transaction:spend:${daysAgo}`) },
     );
   }
 
   const thisMonth = monthKey(today);
   const lastMonth = addMonthsToKey(thisMonth, -1);
-  for (const month of [lastMonth, thisMonth]) {
+  for (const [index, month] of [lastMonth, thisMonth].entries()) {
     await deps.transactions.create(
       {
         type: 'income',
@@ -150,7 +182,7 @@ export async function loadSampleData(
         tags,
       },
       {},
-      { rememberAccount: false },
+      { rememberAccount: false, id: sampleId(`transaction:salary:${index}`) },
     );
   }
   if (cash !== SAMPLE_IDS.bank) {
@@ -165,7 +197,7 @@ export async function loadSampleData(
         tags,
       },
       {},
-      { rememberAccount: false },
+      { rememberAccount: false, id: sampleId('transaction:atm') },
     );
   }
 
@@ -184,71 +216,86 @@ export async function loadSampleData(
   );
   await deps.recurring.materializeDue(today);
 
-  await deps.people.create({ name: t('ravi') }, SAMPLE_IDS.ravi);
-  await deps.people.create({ name: t('priya') }, SAMPLE_IDS.priya);
-  await deps.people.createGroup(
-    {
-      name: t('trip'),
-      memberIds: [self.id, SAMPLE_IDS.ravi, SAMPLE_IDS.priya],
-      currency,
-      icon: 'mountain',
-    },
-    SAMPLE_IDS.trip,
-  );
+  if (!(await ctx.repos.people.get(SAMPLE_IDS.ravi)))
+    await deps.people.create({ name: t('ravi') }, SAMPLE_IDS.ravi);
+  if (!(await ctx.repos.people.get(SAMPLE_IDS.priya)))
+    await deps.people.create({ name: t('priya') }, SAMPLE_IDS.priya);
+  if (!(await ctx.repos.groups.get(SAMPLE_IDS.trip)))
+    await deps.people.createGroup(
+      {
+        name: t('trip'),
+        memberIds: [self.id, SAMPLE_IDS.ravi, SAMPLE_IDS.priya],
+        currency,
+        icon: 'mountain',
+      },
+      SAMPLE_IDS.trip,
+    );
 
   // Realistic version of the classic example: Ravi paid 2,000 (my share 1,000); I paid 1,000
   // (Ravi's share 200) → I owe Ravi 800.
-  await deps.sharedExpenses.create({
-    date: addDays(today, -4),
-    description: t('notes.dinner'),
-    categoryId: cat('diningOut'),
-    currency,
-    totalAmount: money(2000),
-    payers: [{ personId: SAMPLE_IDS.ravi, paidAmount: money(2000) }],
-    splitMode: 'equal',
-    splitInputs: [
-      { personId: self.id, value: 1 },
-      { personId: SAMPLE_IDS.ravi, value: 1 },
-    ],
-  });
-  await deps.sharedExpenses.create({
-    date: addDays(today, -3),
-    description: t('notes.movie'),
-    categoryId: cat('entertainment'),
-    currency,
-    totalAmount: money(1000),
-    payers: [{ personId: self.id, paidAmount: money(1000) }],
-    splitMode: 'exact',
-    splitInputs: [
-      { personId: self.id, value: money(800) },
-      { personId: SAMPLE_IDS.ravi, value: money(200) },
-    ],
-    accountId: cash,
-  });
+  await deps.sharedExpenses.create(
+    {
+      date: addDays(today, -4),
+      description: t('notes.dinner'),
+      categoryId: cat('diningOut'),
+      currency,
+      totalAmount: money(2000),
+      payers: [{ personId: SAMPLE_IDS.ravi, paidAmount: money(2000) }],
+      splitMode: 'equal',
+      splitInputs: [
+        { personId: self.id, value: 1 },
+        { personId: SAMPLE_IDS.ravi, value: 1 },
+      ],
+    },
+    SAMPLE_IDS.dinner,
+  );
+  await deps.sharedExpenses.create(
+    {
+      date: addDays(today, -3),
+      description: t('notes.movie'),
+      categoryId: cat('entertainment'),
+      currency,
+      totalAmount: money(1000),
+      payers: [{ personId: self.id, paidAmount: money(1000) }],
+      splitMode: 'exact',
+      splitInputs: [
+        { personId: self.id, value: money(800) },
+        { personId: SAMPLE_IDS.ravi, value: money(200) },
+      ],
+      accountId: cash,
+    },
+    SAMPLE_IDS.movie,
+  );
   const tripMembers = [self.id, SAMPLE_IDS.ravi, SAMPLE_IDS.priya];
-  await deps.sharedExpenses.create({
-    groupId: SAMPLE_IDS.trip,
-    date: addDays(today, -9),
-    description: t('notes.hotel'),
-    categoryId: cat('travel'),
-    currency,
-    totalAmount: money(9000),
-    payers: [{ personId: SAMPLE_IDS.priya, paidAmount: money(9000) }],
-    splitMode: 'equal',
-    splitInputs: tripMembers.map((personId) => ({ personId, value: 1 })),
-  });
-  await deps.sharedExpenses.create({
-    groupId: SAMPLE_IDS.trip,
-    date: addDays(today, -8),
-    description: t('notes.cab'),
-    categoryId: cat('transport'),
-    currency,
-    totalAmount: money(1800),
-    payers: [{ personId: self.id, paidAmount: money(1800) }],
-    splitMode: 'equal',
-    splitInputs: tripMembers.map((personId) => ({ personId, value: 1 })),
-    accountId: SAMPLE_IDS.card,
-  });
+  await deps.sharedExpenses.create(
+    {
+      groupId: SAMPLE_IDS.trip,
+      date: addDays(today, -9),
+      description: t('notes.hotel'),
+      categoryId: cat('travel'),
+      currency,
+      totalAmount: money(9000),
+      payers: [{ personId: SAMPLE_IDS.priya, paidAmount: money(9000) }],
+      splitMode: 'equal',
+      splitInputs: tripMembers.map((personId) => ({ personId, value: 1 })),
+    },
+    SAMPLE_IDS.hotel,
+  );
+  await deps.sharedExpenses.create(
+    {
+      groupId: SAMPLE_IDS.trip,
+      date: addDays(today, -8),
+      description: t('notes.cab'),
+      categoryId: cat('transport'),
+      currency,
+      totalAmount: money(1800),
+      payers: [{ personId: self.id, paidAmount: money(1800) }],
+      splitMode: 'equal',
+      splitInputs: tripMembers.map((personId) => ({ personId, value: 1 })),
+      accountId: SAMPLE_IDS.card,
+    },
+    SAMPLE_IDS.cab,
+  );
 
   await deps.budgets.create(
     { categoryId: cat('food'), amount: money(9000), currency, startMonth: lastMonth },
@@ -260,41 +307,76 @@ export async function loadSampleData(
   );
 }
 
-/** Permanently removes everything created by `loadSampleData`. Returns the number of records. */
+/** Removes identified examples, retaining reference records now used by the user's own data. */
 export async function removeSampleData(ctx: ServiceContext): Promise<number> {
   const { repos } = ctx;
   return ctx.uow.run(async () => {
-    const samplePeople = new Set<string>([SAMPLE_IDS.ravi, SAMPLE_IDS.priya]);
-    const sampleAccounts = new Set<string>([SAMPLE_IDS.bank, SAMPLE_IDS.card]);
+    const options = { includeDeleted: true };
+    const [transactions, expenses, settlements, rules, templates, groups] = await Promise.all([
+      repos.transactions.list(options),
+      repos.sharedExpenses.list(options),
+      repos.settlements.list(options),
+      repos.recurringRules.list(options),
+      repos.templates.list(options),
+      repos.groups.list(options),
+    ]);
+    const removeTransaction = (tx: (typeof transactions)[number]) =>
+      SAMPLE_TRANSACTION_IDS.has(tx.id) ||
+      tx.recurringRuleId === SAMPLE_IDS.rent ||
+      (tx.sharedExpenseId !== null && SAMPLE_EXPENSE_IDS.has(tx.sharedExpenseId));
+    const keptTransactions = transactions.filter((tx) => !removeTransaction(tx));
+    const keptExpenses = expenses.filter((expense) => !SAMPLE_EXPENSE_IDS.has(expense.id));
+    const keptRules = rules.filter((rule) => rule.id !== SAMPLE_IDS.rent);
+    const keepTrip = [...keptExpenses, ...settlements].some(
+      (record) => record.groupId === SAMPLE_IDS.trip,
+    );
+    const keptGroups = groups.filter((group) => group.id !== SAMPLE_IDS.trip || keepTrip);
+    const usedAccounts = new Set([
+      ...[...keptTransactions, ...keptRules].flatMap((record) => [
+        record.accountId,
+        record.toAccountId,
+      ]),
+      ...[...keptExpenses, ...settlements, ...templates].map((record) => record.accountId),
+    ]);
+    const usedPeople = new Set([
+      ...keptGroups.flatMap((group) => group.memberIds),
+      ...keptExpenses.flatMap((expense) => [
+        expense.createdBy,
+        ...expense.payers.map((payer) => payer.personId),
+        ...expense.splits.map((split) => split.personId),
+      ]),
+      ...settlements.flatMap((record) => [record.fromPersonId, record.toPersonId]),
+      ...templates.flatMap((template) => template.personIds),
+    ]);
+    const accountIds = [SAMPLE_IDS.bank, SAMPLE_IDS.card].filter((id) => !usedAccounts.has(id));
+    const personIds = [SAMPLE_IDS.ravi, SAMPLE_IDS.priya].filter((id) => !usedPeople.has(id));
+    const transactionIds = transactions.filter(removeTransaction).map((tx) => tx.id);
+    const expenseIds = expenses
+      .filter((expense) => SAMPLE_EXPENSE_IDS.has(expense.id))
+      .map((expense) => expense.id);
 
-    const expenses = (await repos.sharedExpenses.list({ includeDeleted: true })).filter(
-      (expense) =>
-        expense.groupId === SAMPLE_IDS.trip ||
-        [...expense.payers, ...expense.splits].some((entry) => samplePeople.has(entry.personId)),
-    );
-    const expenseIds = new Set(expenses.map((expense) => expense.id));
-    const settlements = (await repos.settlements.list({ includeDeleted: true })).filter(
-      (settlement) =>
-        samplePeople.has(settlement.fromPersonId) || samplePeople.has(settlement.toPersonId),
-    );
-    const settlementIds = new Set(settlements.map((settlement) => settlement.id));
-    const transactions = (await repos.transactions.list({ includeDeleted: true })).filter(
-      (tx) =>
-        tx.tags.includes(SAMPLE_TAG) ||
-        sampleAccounts.has(tx.accountId) ||
-        tx.recurringRuleId === SAMPLE_IDS.rent ||
-        (tx.sharedExpenseId !== null && expenseIds.has(tx.sharedExpenseId)) ||
-        (tx.settlementId !== null && settlementIds.has(tx.settlementId)),
-    );
-
-    await repos.transactions.hardDelete(transactions.map((tx) => tx.id));
-    await repos.sharedExpenses.hardDelete([...expenseIds]);
-    await repos.settlements.hardDelete([...settlementIds]);
+    await repos.transactions.hardDelete(transactionIds);
+    await repos.sharedExpenses.hardDelete(expenseIds);
     await repos.recurringRules.hardDelete([SAMPLE_IDS.rent]);
     await repos.budgets.hardDelete([SAMPLE_IDS.foodBudget, SAMPLE_IDS.shoppingBudget]);
-    await repos.groups.hardDelete([SAMPLE_IDS.trip]);
-    await repos.people.hardDelete([...samplePeople]);
-    await repos.accounts.hardDelete([...sampleAccounts]);
-    return transactions.length + expenseIds.size + settlementIds.size + 7;
+    if (!keepTrip) await repos.groups.hardDelete([SAMPLE_IDS.trip]);
+    await repos.people.hardDelete(personIds);
+    await repos.accounts.hardDelete(accountIds);
+    const settings = await repos.settings.get();
+    if (settings?.lastAccountId && accountIds.includes(settings.lastAccountId)) {
+      await repos.settings.put({
+        ...settings,
+        lastAccountId: null,
+        updatedAt: ctx.clock.now().toISOString(),
+      });
+    }
+    return (
+      transactionIds.length +
+      expenseIds.length +
+      personIds.length +
+      accountIds.length +
+      3 +
+      Number(!keepTrip)
+    );
   });
 }
