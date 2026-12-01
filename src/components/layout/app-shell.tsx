@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 import { useEffect, type ReactNode } from 'react';
 import { AppDataProvider, useAppData } from '@/components/providers/app-data';
+import { FeedbackButton } from '@/features/feedback/feedback-button';
 import { FastEntrySheet } from '@/features/entry/fast-entry-sheet';
 import { OnboardingOverlay } from '@/features/onboarding/onboarding-overlay';
 import { useHotkeys } from '@/hooks/use-hotkeys';
@@ -128,6 +129,7 @@ function ShellChrome({ children }: { children: ReactNode }) {
       <BottomTabBar />
       <CommandPalette />
       <FastEntrySheet />
+      <FeedbackButton />
       <OnboardingGate />
       <PreferenceSync />
       <StoragePersistence />

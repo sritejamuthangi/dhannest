@@ -18,6 +18,8 @@ export async function generateMetadata({
     description: t('appDescription'),
     // Private, client-rendered UI over local data: keep it out of search results.
     robots: { index: false, follow: true },
+    // No canonical/hreflang inheritance from the localized landing layout.
+    alternates: null,
   };
 }
 

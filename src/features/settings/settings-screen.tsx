@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/layout/page-header';
 import { BackupSection } from '@/features/backup/backup-section';
 import { DriveSection } from '@/features/backup/drive-section';
 import { DangerZoneSection } from './danger-zone';
+import { FeedbackSection } from './feedback-section';
 import { AboutSection, SampleDataSection } from './info-sections';
 import { InstallSection } from './install-section';
 import { AppearanceSection, GeneralSection } from './preferences-sections';
@@ -22,6 +23,7 @@ export function SettingsScreen() {
         <AppearanceSection />
         <BackupSection />
         <DriveSection />
+        <FeedbackSection />
         <DangerZoneSection />
         <StorageSection />
         <InstallSection />

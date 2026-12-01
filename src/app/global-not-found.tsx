@@ -6,6 +6,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: `404 · ${SITE.name}`,
   robots: { index: false },
+  metadataBase: new URL(SITE.url),
 };
 
 /** 404 for URLs outside any locale (e.g. unknown files). */

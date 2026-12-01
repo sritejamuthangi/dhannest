@@ -45,6 +45,18 @@ own Google Drive. There is no DhanNest server that stores user data.
 - Locale-prefixed routes (`/en`, `/te`, `/hi`, `/zh-CN`, …) via next-intl and `src/proxy.ts`.
   All pages are statically prerendered for every locale.
 - Public pages (`/[locale]`, `/about`, `/privacy`) are server components with real text for SEO.
+- SEO (`/[locale]` layout + pages): `metadataBase`, localized canonical URL, `hreflang` alternates for
+  every locale, Open Graph (`website`, `ogLocale`, 1200×630 image) and Twitter (`summary_large_image`)
+  metadata, `robots: { index: true, follow: true }` (app shells are `noindex`); JSON-LD
+  `SoftwareApplication` is rendered into the layout; `app/robots.ts` (app shells disallowed,
+  sitemap advertised) and `app/sitemap.ts` (every locale) are generated; `app/opengraph-image.tsx`
+  renders a static 1200×630 PNG with `next/og`. Absolute URLs come only from `SITE.url` via
+  `absoluteUrl()`.
+- Feedback: `src/features/feedback` (floating button + dialog, respects
+  `settings.showFeedbackButton`); composes the `feedback` template with app version, locale, browser,
+  platform and install state only — never financial data; copies to clipboard; links to the author's
+  LinkedIn and the public GitHub repo. Landing-page footer carries attribution (author, MIT license,
+  source, LinkedIn/GitHub).
 - The app (`/[locale]/app/**`) is a client-side experience over IndexedDB. Its server HTML is a
   light shell; full locale messages are loaded from a bundled, hashed JS chunk, so HTML stays
   small and every language is precached.
