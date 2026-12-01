@@ -8,6 +8,36 @@
 
 /* ------------------------------------------------------------------ design tokens */
 
+/* ------------------------------------------------------------------ per-script fonts
+
+Every locale keeps `--font-script` appropriate for its writing system; Noto families and common
+system fonts cover glyphs offline. (Bundle self-hosted Noto webfonts for guaranteed rendering.)
+*/
+[data-script='latin'] {
+  --font-script: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+[data-script='telugu'] {
+  --font-script: 'Noto Sans Telugu', 'Nirmala UI', 'Gautami', sans-serif;
+}
+[data-script='devanagari'] {
+  --font-script: 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', sans-serif;
+}
+[data-script='han'] {
+  --font-script:
+    'Noto Sans CJK SC', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Hiragino Sans GB',
+    sans-serif;
+}
+[data-script='other'] {
+  --font-script: 'Noto Sans', 'Noto Sans Arabic', 'Nirmala UI', sans-serif;
+}
+
+/* RTL: keep numeric/amount runs readable inside right-to-left UI. */
+[dir='rtl'] .amount,
+[dir='rtl'] [data-amount] {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
 :root {
   color-scheme: light;
   --radius: 1.25rem;
