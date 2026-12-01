@@ -480,7 +480,7 @@
     "smartHint": "金额、分类、人物和日期会自动填充。",
     "splitNoPeople": "至少添加一位朋友来分摊。",
     "splitPeopleHint": "点选朋友加入。你始终包含在内。",
-    "smartPlaceholder": "试试「lunch 450 with Ravi」",
+    "smartPlaceholder": "试试「午饭 45 和 小王」",
     "smartLabel": "描述一下",
     "smartApplied": "已从你的文本填充",
     "repeatLast": "重复上一笔",
@@ -542,7 +542,7 @@
       "noParent": "顶级",
       "keywords": "关键词",
       "keywordsHint": "在智能录入中自动选择此分类的词",
-      "keywordsPlaceholder": "如 coffee, lunch, swiggy"
+      "keywordsPlaceholder": "如 咖啡, 午饭, swiggy"
     },
     "deleteTitle": "删除「{name}」？",
     "deleteBody": "子分类和它的预算也会被删除。已有交易保留历史。",
@@ -572,13 +572,13 @@
       "otherIncome": "其他收入"
     },
     "keywords": {
-      "food": "food, meal, lunch, dinner, breakfast, snacks, coffee, tea",
-      "transport": "bus, train, metro, cab, taxi, auto, ride",
-      "shopping": "shopping, clothes, shoes",
-      "bills": "bill, electricity, water, internet, phone, recharge",
-      "health": "doctor, medicine, pharmacy, hospital",
-      "entertainment": "movie, cinema, games, concert",
-      "groceries": "groceries, vegetables, fruits, milk"
+      "food": "food, meal, lunch, dinner, breakfast, snacks, coffee, tea, 吃饭, 午饭, 晚饭, 早餐, 咖啡, 茶, 零食",
+      "transport": "bus, train, metro, cab, taxi, auto, ride, 公交, 地铁, 出租车, 打车, 火车",
+      "shopping": "shopping, clothes, shoes, 购物, 衣服, 鞋",
+      "bills": "bill, electricity, water, internet, phone, recharge, 账单, 电费, 水费, 网费, 话费, 充值",
+      "health": "doctor, medicine, pharmacy, hospital, 医生, 药, 药店, 医院",
+      "entertainment": "movie, cinema, games, concert, 电影, 游戏, 演唱会",
+      "groceries": "groceries, vegetables, fruits, milk, 杂货, 蔬菜, 水果, 牛奶, 超市"
     }
   },
   "budgets": {
@@ -1188,11 +1188,11 @@
     }
   },
   "nlp": {
-    "with": "with, and",
-    "paidBy": "paid by",
-    "today": "today",
-    "yesterday": "yesterday",
-    "income": "salary, income, received, got",
-    "transfer": "transfer, moved"
+    "with": "with, and, 和, 跟, 与",
+    "paidBy": "paid by, 付的, 付款",
+    "today": "today, 今天",
+    "yesterday": "yesterday, 昨天",
+    "income": "salary, income, received, got, 工资, 收入, 收到",
+    "transfer": "transfer, moved, 转账"
   }
 }
