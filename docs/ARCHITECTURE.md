@@ -81,7 +81,10 @@ currency and per context (outside groups / each group). See `docs/SHARED_EXPENSE
   previews, then replaces or merges in one atomic Dexie transaction. See
   `docs/BACKUP_FORMAT.md`.
 - Google Drive backup uses Google Identity Services token flow (`drive.appdata`), tokens in
-  memory only.
+  memory only. The `GoogleDriveClient` adapter implements the `DriveBackupPort` against the Drive
+  REST API (`drive.appDataFolder`); the core service exports a fresh archive on the device and
+  uploads it (encrypted when the user set a password). Not configured (no OAuth client id) hides the
+  settings section. See `docs/BACKUP_FORMAT.md`.
 - Sync is opt-in: every change becomes an operation
   `{opId, deviceId, hlc, entity, op, payload}`; merge is deterministic per-field last-write-wins
   on HLC with tombstones; concurrent

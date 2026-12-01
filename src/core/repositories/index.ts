@@ -128,3 +128,5 @@ export interface MaintenancePort {
   /** Deletes the IndexedDB database entirely. */
   deleteDatabase(): Promise<void>;
 }
+
+export * from './drive';

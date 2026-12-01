@@ -35,6 +35,7 @@ export const siteConfigSchema = z.object({
   googleSiteVerification: z
     .string()
     .regex(/^[\w-]*$/, 'NEXT_PUBLIC_GSC_VERIFICATION may only contain letters, digits, _ and -'),
+  googleClientId: z.string().optional(),
 });
 
 export type SiteValidationResult = { ok: true } | { ok: false; message: string };

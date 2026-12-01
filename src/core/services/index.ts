@@ -1,4 +1,5 @@
 import type { LiveQueryPort, MaintenancePort, StoragePort } from '@/core/repositories';
+import type { DriveBackupPort } from '@/core/repositories';
 import { createAccountService } from './accounts';
 import { createBudgetService } from './budgets';
 import { createCategoryService } from './categories';
@@ -9,6 +10,7 @@ import { createRecurringService } from './recurring';
 import { hasSampleData, loadSampleData, removeSampleData, type Translate } from './sample-data';
 import { createSettingsService } from './settings';
 import { createSharedExpenseService } from './shared-expenses';
+import { createDriveService, disabledDrivePort } from './drive';
 import { createTemplateService } from './templates';
 import { createTransactionService } from './transactions';
 import type { CurrencyCode, IsoDate } from '@/core/domain';
@@ -18,6 +20,8 @@ export interface AppServiceDeps extends ServiceContext {
   live: LiveQueryPort;
   storage: StoragePort;
   maintenance: MaintenancePort;
+  /** Google Drive backup adapter; optional so in-memory test doubles stay cheap. */
+  drive?: DriveBackupPort;
 }
 
 /** Wires all services around a storage-agnostic context. */
@@ -77,6 +81,8 @@ export function createAppServices(deps: AppServiceDeps) {
         loadSampleData(ctx, sampleDeps, options),
       remove: () => removeSampleData(ctx),
     },
+    /** Optional Google Drive backup backend (local-first: the archive is built on device first). */
+    drive: createDriveService(ctx, { port: deps.drive ?? disabledDrivePort }),
     /** Undo a soft delete within the toast window. */
     undo: (receipt: DeletionReceipt) => restoreReceipt(ctx, receipt),
   };
@@ -89,6 +95,7 @@ export * from './budgets';
 export * from './categories';
 export * from './context';
 export * from './defaults';
+export * from './drive';
 export * from './onboarding';
 export * from './people';
 export * from './quick-entry';

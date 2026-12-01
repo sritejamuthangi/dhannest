@@ -1,9 +1,29 @@
 import { cryptoIdGenerator, type Clock } from '@/core/domain';
 import { createAppServices } from '@/core/services';
 import { createLocalAdapters, DhanNestDB } from '@/infrastructure/storage-local';
+import type { DriveBackupPort } from '@/core/repositories';
+
+/** No-op Drive port: deployments without an OAuth client id and unit tests. */
+const disabledDrivePort: DriveBackupPort = {
+  isConfigured: () => false,
+  connect: async () => {},
+  disconnect: async () => {},
+  listBackups: async () => [],
+  uploadBackup: async () => {
+    throw new Error('Drive backup port is disabled');
+  },
+  downloadBackup: async () => {
+    throw new Error('Drive backup port is disabled');
+  },
+  deleteBackup: async () => {},
+  isConnected: () => false,
+};
 
 /** Real services over a fresh fake-indexeddb database with a controllable clock. */
-export function createTestServices(startIso = '2026-03-15T10:00:00.000Z') {
+export function createTestServices(
+  startIso = '2026-03-15T10:00:00.000Z',
+  drive: DriveBackupPort = disabledDrivePort,
+) {
   let current = new Date(startIso);
   const clock: Clock = { now: () => new Date(current) };
   const db = new DhanNestDB(`test-${crypto.randomUUID()}`);
@@ -16,6 +36,7 @@ export function createTestServices(startIso = '2026-03-15T10:00:00.000Z') {
     maintenance: adapters.maintenance,
     clock,
     ids: cryptoIdGenerator,
+    drive,
   });
   return {
     services,
