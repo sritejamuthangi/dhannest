@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.sritejam.dhannest.twa",
+      "sha256_cert_fingerprints": [
+        "17:8B:D6:DD:D6:FD:2A:AF:10:D9:15:B6:29:6C:8A:0C:3F:06:BF:64:EC:BC:04:94:BB:27:F1:39:07:EF:9B:96"
+      ]
+    }
+  }
+]
