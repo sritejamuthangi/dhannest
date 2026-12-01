@@ -1,4 +1,4 @@
-import Dexie, { liveQuery } from 'dexie';
+import Dexie, { liveQuery, type Table } from 'dexie';
 import type {
   LiveQueryPort,
   MaintenancePort,
@@ -58,6 +58,33 @@ export function createDexieMaintenance(db: DhanNestDB): MaintenancePort {
     async deleteDatabase() {
       db.close();
       await Dexie.delete(db.name);
+    },
+    async purgeDeleted(deletedBefore?: string): Promise<number> {
+      const tables: readonly Table[] = [
+        db.accounts,
+        db.categories,
+        db.transactions,
+        db.budgets,
+        db.recurringRules,
+        db.templates,
+        db.people,
+        db.groups,
+        db.sharedExpenses,
+        db.settlements,
+      ];
+      let purged = 0;
+      await db.transaction('rw', tables, async () => {
+        for (const table of tables) {
+          const rows = await table.toArray();
+          for (const row of rows) {
+            if (!row.deletedAt) continue;
+            if (deletedBefore && row.deletedAt >= deletedBefore) continue;
+            await table.delete(row.id);
+            purged += 1;
+          }
+        }
+      });
+      return purged;
     },
   };
 }

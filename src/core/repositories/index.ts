@@ -127,6 +127,11 @@ export interface MaintenancePort {
   clearAllTables(): Promise<void>;
   /** Deletes the IndexedDB database entirely. */
   deleteDatabase(): Promise<void>;
+  /**
+   * Permanently removes soft-deleted records; with `deletedBefore` only tombstones older than
+   * that ISO timestamp are purged.
+   */
+  purgeDeleted(deletedBefore?: string): Promise<number>;
 }
 
 export * from './drive';

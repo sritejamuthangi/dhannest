@@ -1069,6 +1069,7 @@
     "downloadFirst": "Download backup first",
     "clearAction": "Delete everything",
     "clearing": "Deleting…",
+    "cleared": "All data cleared",
     "resetTitle": "Reset app",
     "resetBody": "Resets preferences and onboarding but keeps your financial data.",
     "resetConfirmTitle": "Reset app settings?",
