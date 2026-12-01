@@ -1,0 +1,112 @@
+# Backup format
+
+DhanNest backups are ZIP archives (`fflate`, compression level 6) containing two files:
+
+| File                                          | Contents                                                                                          |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `meta.json`                                   | Envelope: format, version, encryption flag, cipher parameters                                     |
+| `data.json` (plain) or `data.enc` (encrypted) | The backup document: schema version, app version, export timestamp, all records, SHA-256 checksum |
+
+Both files use canonical JSON (sorted keys, stable stringification) so checksums are deterministic.
+
+## Envelope (`meta.json`)
+
+```json
+{
+  "format": "dhannest-backup",
+  "formatVersion": 1,
+  "encrypted": false,
+  "dataFile": "data.json"
+}
+```
+
+When encrypted:
+
+```json
+{
+  "format": "dhannest-backup",
+  "formatVersion": 1,
+  "encrypted": true,
+  "dataFile": "data.enc",
+  "cipher": {
+    "algorithm": "AES-256-GCM",
+    "kdf": "PBKDF2-SHA-256",
+    "iterations": 600000,
+    "salt": "<base64 16 bytes>",
+    "iv": "<base64 12 bytes>"
+  }
+}
+```
+
+- `encrypted: false` → payload is `data.json` (plaintext JSON).
+- `encrypted: true` → payload is `data.enc` (AES-256-GCM ciphertext), keyed with PBKDF2-SHA-256 (600k iterations, random 16-byte salt, random 12-byte IV per export). Password and derived keys live in memory only.
+
+## Backup document (`data.json` / `data.enc`)
+
+```json
+{
+  "schemaVersion": 1,
+  "appVersion": "0.1.0",
+  "exportedAt": "2026-11-30T10:00:00.000Z",
+  "data": { ... },
+  "checksum": "<sha256 hex>"
+}
+```
+
+`checksum` is SHA-256 of the canonical JSON of every field except `checksum` itself, computed **before** migration or normalization. `verifyDocument` recomputes it and rejects mismatches as `corrupt`.
+
+## Records (`data.`)
+
+The document's `data` field holds one array per collection. Every record carries `id`, `createdAt`, `updatedAt`, `deletedAt` (soft-delete tombstone, `null` when alive) and `schemaVersion`. Money is always integer minor units plus an ISO 4217 currency code — never floats.
+
+Collections (all soft-delete aware, deleted included so history survives a restore):
+
+`accounts`, `categories`, `transactions`, `budgets`, `recurringRules`, `templates`, `people`, `groups`, `sharedExpenses`, `settlements`, `settings` (exactly one row, id `00000000-0000-4000-8000-000000000001`).
+
+**Never backed up:** device IDs, access tokens, sync cursors, clocks, IndexedDB metadata. These are device-local and excluded by design.
+
+## Limits
+
+| Limit                  | Value             |
+| ---------------------- | ----------------- |
+| ZIP archive            | 32 MiB max        |
+| Decompressed data      | 64 MiB max        |
+| Records per collection | 100,000 max       |
+| Password               | 8–1024 characters |
+
+## Restore modes
+
+- **Merge**: newer records and deletions from the backup update matching items on this device; everything else is kept. Soft-delete history is preserved.
+- **Replace**: everything on this device is deleted first, then restored from the backup. Settings are also replaced.
+
+Restore is **atomic**: all validation, decompression and (optional) decryption happen before the IndexedDB transaction. If anything fails, no table is touched.
+
+## Versioning
+
+`schemaVersion` is `1`. Backups from a newer app version (`formatVersion > 1` in `meta.json`) are rejected as `newerVersion`. There are no shipped migrations yet; when the schema changes, add `this.version(n + 1)` in `src/infrastructure/storage-local/db.ts` and a matching migration in `src/core/backup/migrations.ts`.
+
+## Error codes
+
+Only stable codes reach the UI; messages never contain file names or amounts.
+
+| Code               | Meaning                                        |
+| ------------------ | ---------------------------------------------- |
+| `invalidFile`      | Not a ZIP, wrong files inside, or bad envelope |
+| `corrupt`          | SHA-256 checksum mismatch                      |
+| `wrongPassword`    | Decryption failed                              |
+| `passwordRequired` | Encrypted backup opened without a password     |
+| `passwordTooShort` | Password under 8 characters                    |
+| `newerVersion`     | Backup made by a newer app version             |
+| `validation`       | Record data fails its Zod schema               |
+| `tooLarge`         | File exceeds a size limit                      |
+| `failed`           | Restore failed; nothing changed                |
+
+## Drive storage
+
+Backups uploaded to Google Drive live in the user's private app-data folder (`drive.appDataFolder`), tagged `kind=backup`. DhanNest can only see files it creates there. Encrypted backups are encrypted in the browser **before** upload, so Google never sees the password or the plaintext data.
+
+## Security notes
+
+- Backups contain all financial data. Treat a backup file like your data itself — share it only intentionally.
+- Passwords are never stored; losing the password means losing the backup.
+- Restoring replaces or merges live data, so export a backup first before a replace restore.
