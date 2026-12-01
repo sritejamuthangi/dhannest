@@ -109,6 +109,9 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: PREPAINT_SCRIPT }} />
+        {SITE.googleSiteVerification && (
+          <meta name="google-site-verification" content={SITE.googleSiteVerification} />
+        )}
       </head>
       <body className="min-h-dvh antialiased">
         <script
