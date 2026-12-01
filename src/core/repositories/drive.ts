@@ -39,6 +39,8 @@ export interface DriveBackupFile {
 export interface DriveBackupPort {
   /** Whether a Google OAuth client id is configured for this deployment. */
   isConfigured(): boolean;
+  /** Optional: preload sign-in code so a later click opens the consent popup without delay. */
+  prepare?(): Promise<void>;
   /** Opens the consent flow and keeps the access token in memory only. */
   connect(): Promise<void>;
   disconnect(): Promise<void>;

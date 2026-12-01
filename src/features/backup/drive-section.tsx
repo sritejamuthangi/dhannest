@@ -9,7 +9,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { toast } from 'sonner';
 import { BackupError } from '@/core/backup/errors';
 import { type BackupDocument, type RestoreMode } from '@/core/backup/format';
@@ -42,6 +42,11 @@ export function DriveSection() {
   const [busy, setBusy] = useState(false);
   const [backups, setBackups] = useState<DriveBackupFile[]>([]);
   const [error, setError] = useState('');
+
+  // Load Google sign-in ahead of time: popups must open directly from the click.
+  useEffect(() => {
+    if (services.drive.isConfigured()) void services.drive.prepare().catch(() => undefined);
+  }, [services]);
 
   const refresh = useCallback(async () => {
     try {

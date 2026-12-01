@@ -31,6 +31,8 @@ export interface DriveBackupResult {
 
 export interface DriveService {
   isConfigured(): boolean;
+  /** Preloads Google sign-in so the consent popup can open straight from a click. */
+  prepare(): Promise<void>;
   connect(): Promise<void>;
   disconnect(): Promise<void>;
   listBackups(): Promise<DriveBackupFile[]>;
@@ -54,6 +56,7 @@ export function createDriveService(
 
   return {
     isConfigured: () => port.isConfigured(),
+    prepare: () => (port.prepare ? port.prepare() : Promise.resolve()),
     connect: () => port.connect(),
     disconnect: () => port.disconnect(),
     listBackups: () => port.listBackups(),

@@ -6,7 +6,7 @@
 import { cryptoIdGenerator, systemClock } from '@/core/domain';
 import { createAppServices, type AppServices } from '@/core/services';
 import { createLocalAdapters } from '@/infrastructure/storage-local';
-import { createGoogleDriveAdapter } from '@/infrastructure/google-drive';
+import { createDriveBackupAdapter, GoogleDriveClient } from '@/infrastructure/google-drive';
 import { SITE } from '@/config/site';
 
 let instance: AppServices | null = null;
@@ -17,6 +17,8 @@ export function getServices(): AppServices {
   }
   if (!instance) {
     const adapters = createLocalAdapters();
+    // One client = one in-memory Google token shared by backup and sync.
+    const google = new GoogleDriveClient({ clientId: SITE.googleClientId });
     instance = createAppServices({
       repos: adapters.repos,
       uow: adapters.uow,
@@ -25,7 +27,7 @@ export function getServices(): AppServices {
       maintenance: adapters.maintenance,
       clock: systemClock,
       ids: cryptoIdGenerator,
-      drive: createGoogleDriveAdapter({ clientId: SITE.googleClientId }),
+      drive: createDriveBackupAdapter(google),
     });
   }
   return instance;
