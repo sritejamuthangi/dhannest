@@ -27,6 +27,7 @@ export function BottomTabBar() {
                   type="button"
                   onClick={() => openEntry({})}
                   aria-label={t('quickAdd')}
+                  data-tour="add"
                   className={cn(
                     'relative -mt-5 mb-1 grid size-14 place-items-center overflow-hidden rounded-full text-white transition-transform duration-200 ease-[var(--ease-spring)] active:scale-90',
                     'bg-[linear-gradient(135deg,var(--primary),var(--primary-2))] shadow-[0_10px_24px_-8px_var(--primary),inset_0_1px_0_oklch(1_0_0/0.35)]',
@@ -45,6 +46,7 @@ export function BottomTabBar() {
               <Link
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
+                data-tour={`nav-${item.key}`}
                 className={cn(
                   'flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10.5px] font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none',
                   active ? 'text-primary' : 'text-muted-foreground',

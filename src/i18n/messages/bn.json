@@ -334,6 +334,41 @@
     "privacyNote": "Everything stays on this device. No account needed.",
     "step": "Step {current} of {total}"
   },
+  "tour": {
+    "welcomeTitle": "Welcome to DhanNest",
+    "welcomeBody": "A quick tour of where everything lives. It takes less than a minute, and you can replay it from Settings.",
+    "start": "Show me around",
+    "next": "Next",
+    "back": "Back",
+    "skip": "Skip tour",
+    "done": "Start using DhanNest",
+    "step": "{current} of {total}",
+    "replay": "Replay the tour",
+    "replayHint": "See where everything lives again.",
+    "close": "Close tour",
+    "steps": {
+      "add": {
+        "title": "Add in seconds",
+        "body": "Tap + anywhere. Type “lunch 450 with Ravi” and DhanNest fills in the amount, category, date and friend."
+      },
+      "transactions": {
+        "title": "Find and fix any transaction",
+        "body": "Transactions lists everything by day. Tap a row to open it, or its ⋯ menu to edit, duplicate or delete. Deletes wait 5 seconds for Undo."
+      },
+      "people": {
+        "title": "Split bills with friends",
+        "body": "Add a friend with a phone or email, then split equally, exactly or by shares. DhanNest always shows who owes whom."
+      },
+      "activity": {
+        "title": "Every change, with a time",
+        "body": "Activity keeps a private history of what you added, edited, deleted or restored. On your phone it lives under More."
+      },
+      "settings": {
+        "title": "Backups, install and privacy",
+        "body": "Settings holds backups, Google Drive, install steps, storage status and the danger zone. Your data stays on this device."
+      }
+    }
+  },
   "dashboard": {
     "title": "Home",
     "greeting": "Hello",

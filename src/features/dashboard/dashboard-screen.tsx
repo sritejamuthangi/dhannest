@@ -117,7 +117,7 @@ export function DashboardScreen() {
         title={greeting}
         subtitle={format.date(today, { weekday: 'long', day: 'numeric', month: 'long' })}
         actions={
-          <Button variant="gradient" size="sm" onClick={() => openEntry({})}>
+          <Button variant="gradient" size="sm" onClick={() => openEntry({})} data-tour="add">
             <Plus />
             {tTransactions('add')}
           </Button>

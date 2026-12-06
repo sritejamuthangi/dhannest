@@ -34,7 +34,7 @@ export function MoreScreen() {
         <ul className="divide-y divide-border/70">
           {MORE_ITEMS.map((item) => (
             <li key={item.key}>
-              <Link href={item.href} className={rowClass}>
+              <Link href={item.href} className={rowClass} data-tour={`more-${item.key}`}>
                 <span className="grid size-9 place-items-center rounded-xl bg-primary-soft text-primary">
                   <item.icon className="size-5" aria-hidden="true" />
                 </span>

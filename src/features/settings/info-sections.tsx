@@ -1,6 +1,6 @@
 'use client';
 
-import { ExternalLink, FlaskConical, Info, Shield } from 'lucide-react';
+import { ExternalLink, FlaskConical, Info, Route, Shield } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
@@ -14,6 +14,7 @@ import { SITE } from '@/config/site';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { useLiveQuery, useServices } from '@/hooks/use-live-query';
 import { Link } from '@/i18n/navigation';
+import { useUiStore } from '@/lib/stores/ui';
 import { SettingsRow, SettingsSection } from './settings-ui';
 
 export function SampleDataSection() {
@@ -94,6 +95,8 @@ export function AboutSection() {
   const t = useTranslations('settings');
   const tCommon = useTranslations('common');
   const tNav = useTranslations('nav');
+  const tTour = useTranslations('tour');
+  const startTour = useUiStore((state) => state.startTour);
   const sectionId = useId();
   const linkClass =
     'flex min-h-11 items-center gap-3 px-4 py-3 text-[15px] font-medium transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground';
@@ -103,6 +106,12 @@ export function AboutSection() {
         <span className="tabular text-sm text-muted-foreground" dir="ltr">
           {tCommon('version', { version: APP_VERSION })}
         </span>
+      </SettingsRow>
+      <SettingsRow label={tTour('replay')} hint={tTour('replayHint')}>
+        <Button variant="secondary" size="sm" onClick={startTour}>
+          <Route />
+          {tTour('replay')}
+        </Button>
       </SettingsRow>
       <Link href="/about" className={linkClass}>
         <Info aria-hidden="true" />

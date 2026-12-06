@@ -84,6 +84,10 @@ own Google Drive. There is no DhanNest server that stores user data.
   date at that moment. It is deliberately **not** backed up, synced or exported, and sample data
   never writes to it. Clearing it only removes the list. See `src/core/services/activity.ts`.
 - UI state: Zustand stores (fast-entry sheet, command palette, layout) — never financial data.
+- Guided tour: a six-step spotlight tour (`src/features/tour`). It opens once after onboarding via
+  a sessionStorage hand-off, remembers completion in the persisted UI store (`tourDone`) and can be
+  replayed from Settings. Steps find their target through `data-tour` attributes, so the tour never
+  depends on DOM structure. It is device-local UI state and is never backed up or synced.
 - Reactive reads: `LiveQueryPort` (Dexie `liveQuery` behind an interface) via `useLiveQuery`.
 
 ## Shared expenses

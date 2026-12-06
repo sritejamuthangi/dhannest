@@ -334,6 +334,41 @@
     "privacyNote": "一切留在这台设备上。无需账号。",
     "step": "第 {current} 步，共 {total} 步"
   },
+  "tour": {
+    "welcomeTitle": "欢迎使用 DhanNest",
+    "welcomeBody": "用不到一分钟，带你看看各项功能在哪里。之后可在设置中重新播放。",
+    "start": "带我看看",
+    "next": "下一步",
+    "back": "上一步",
+    "skip": "跳过引导",
+    "done": "开始使用 DhanNest",
+    "step": "{current} / {total}",
+    "replay": "重新播放引导",
+    "replayHint": "再看一遍各项功能的位置。",
+    "close": "关闭引导",
+    "steps": {
+      "add": {
+        "title": "几秒记账",
+        "body": "随处点按 +。输入“lunch 450 with Ravi”，DhanNest 会自动填好金额、分类、日期和朋友。"
+      },
+      "transactions": {
+        "title": "查找并修改任意交易",
+        "body": "交易按日期排列。点按一行可打开，或点它的 ⋯ 菜单来修改、复制或删除。删除后有 5 秒可撤销。"
+      },
+      "people": {
+        "title": "和朋友分摊账单",
+        "body": "用手机号或邮箱添加朋友，然后平均、精确或按份额分摊。DhanNest 始终显示谁欠谁多少。"
+      },
+      "activity": {
+        "title": "每次改动，都有时间",
+        "body": "动态会私密记录你添加、修改、删除或恢复的每一项。手机上它位于“更多”里。"
+      },
+      "settings": {
+        "title": "备份、安装与隐私",
+        "body": "设置里有备份、Google Drive、安装步骤、存储状态和危险区。你的数据只留在这台设备上。"
+      }
+    }
+  },
   "dashboard": {
     "title": "首页",
     "greeting": "你好",

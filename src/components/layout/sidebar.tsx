@@ -63,6 +63,7 @@ export function Sidebar({
           className="w-full justify-center"
           onClick={() => openEntry({})}
           aria-label={t('quickAdd')}
+          data-tour="add"
         >
           <Plus className="size-5" />
           <span className={label}>{t('quickAdd')}</span>
@@ -89,6 +90,7 @@ export function Sidebar({
               <Link
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
+                data-tour={`nav-${item.key}`}
                 className={cn(
                   'group flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none',
                   active

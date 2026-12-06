@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { skipTour } from './helpers';
 
 test('first run starts empty, explains installation and opens the app home', async ({
   page,
@@ -22,6 +23,7 @@ test('first run starts empty, explains installation and opens the app home', asy
   await expect(page.getByText('Click the install icon in the address bar.')).toBeVisible();
   await page.getByRole('button', { name: 'Start using DhanNest' }).click();
   await expect(page.getByTestId('onboarding')).toBeHidden({ timeout: 20000 });
+  await skipTour(page);
 
   await expect(page.getByText('No transactions yet')).toBeVisible();
   await page.getByRole('link', { name: 'People', exact: true }).first().click();

@@ -16,6 +16,7 @@ import { useErrorToast } from '@/hooks/use-error-toast';
 import { useServices } from '@/hooks/use-live-query';
 import { LOCALES, LOCALE_META, REGION_CURRENCY, type AppLocale } from '@/i18n/config';
 import { useSwitchLocale } from '@/components/layout/preference-menus';
+import { TOUR_PENDING_KEY } from '@/features/tour/guided-tour';
 import { cn } from '@/lib/utils';
 
 const DRAFT_KEY = 'dhannest:onboarding-draft';
@@ -103,6 +104,7 @@ export function OnboardingOverlay() {
       });
       try {
         sessionStorage.removeItem(DRAFT_KEY);
+        sessionStorage.setItem(TOUR_PENDING_KEY, '1');
       } catch {
         /* ignore */
       }

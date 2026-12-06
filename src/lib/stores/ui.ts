@@ -35,6 +35,11 @@ interface UiState {
   closeSharedRecord: () => void;
   paletteOpen: boolean;
   setPaletteOpen: (open: boolean) => void;
+  /** Guided tour (device-local; remembered in localStorage). */
+  tourOpen: boolean;
+  tourDone: boolean;
+  startTour: () => void;
+  endTour: () => void;
   /** null = automatic (collapsed on tablets, expanded on laptops). */
   sidebarCollapsed: boolean | null;
   setSidebarCollapsed: (collapsed: boolean | null) => void;
@@ -60,6 +65,10 @@ export const useUiStore = create<UiState>()(
       closeSharedRecord: () => set({ sharedRecord: null }),
       paletteOpen: false,
       setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
+      tourOpen: false,
+      tourDone: false,
+      startTour: () => set({ tourOpen: true }),
+      endTour: () => set({ tourOpen: false, tourDone: true }),
       sidebarCollapsed: null,
       setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
       searchFocusNonce: 0,
@@ -68,7 +77,10 @@ export const useUiStore = create<UiState>()(
     {
       name: 'dhannest:ui',
       // Only layout preferences are persisted (never financial data).
-      partialize: (state) => ({ sidebarCollapsed: state.sidebarCollapsed }),
+      partialize: (state) => ({
+        sidebarCollapsed: state.sidebarCollapsed,
+        tourDone: state.tourDone,
+      }),
     },
   ),
 );
