@@ -17,7 +17,7 @@ export function SharedDeleteDialog({
   onClose,
 }: {
   target: SharedDeleteTarget;
-  onClose: () => void;
+  onClose: (deleted?: boolean) => void;
 }) {
   const tPeople = useTranslations('people');
   const tSettle = useTranslations('settle');
@@ -37,7 +37,7 @@ export function SharedDeleteDialog({
         const receipt = await services.sharedExpenses.removeSettlement(target.settlement.id);
         undo(tSettle('deleted'), receipt);
       }
-      onClose();
+      onClose(true);
     } catch (error) {
       showError(error);
     } finally {

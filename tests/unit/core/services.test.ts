@@ -11,6 +11,7 @@ import {
   filterTransactions,
   monthlyTrend,
   occurrencesBetween,
+  presetSplit,
   selfIdsOf,
   summarize,
   transactionsToCsv,
@@ -250,6 +251,50 @@ describe('accounts and transactions', () => {
 });
 
 describe('shared expenses, settlements and personal reports', () => {
+  it('changes who paid without leaving duplicate cash entries and preserves deleted friends when editing history', async () => {
+    const { services, tick } = createTestServices();
+    await onboard(services);
+    const me = await services.people.ensureSelf();
+    const friend = await services.people.create({ name: 'Priya' });
+    const ids = [me.id, friend.id];
+    const input = {
+      date: '2026-03-10',
+      description: 'Tickets',
+      currency: 'INR',
+      totalAmount: 90000,
+      accountId: DEFAULT_CASH_ACCOUNT_ID,
+    };
+    const expense = await services.sharedExpenses.create({
+      ...input,
+      ...presetSplit(90000, ids, { payerId: me.id, kind: 'full' }),
+    });
+    const [linked] = await services.repos.transactions.findBySharedExpense(expense.id);
+    expect(linked?.amount).toBe(90000);
+    tick();
+    await services.sharedExpenses.update(expense.id, {
+      ...input,
+      ...presetSplit(90000, ids, { payerId: friend.id, kind: 'full' }),
+    });
+    expect(await services.repos.transactions.findBySharedExpense(expense.id)).toHaveLength(0);
+    await services.people.remove(friend.id);
+    tick();
+    const updated = await services.sharedExpenses.update(expense.id, {
+      ...input,
+      ...presetSplit(90000, ids, { payerId: me.id, kind: 'equal' }),
+    });
+    expect(updated.createdAt).toBe(expense.createdAt);
+    expect(updated.updatedAt).not.toBe(expense.updatedAt);
+    const restored = await services.repos.transactions.findBySharedExpense(expense.id);
+    expect(restored).toHaveLength(1);
+    expect(restored[0]?.id).toBe(linked?.id);
+    await expect(
+      services.sharedExpenses.create({
+        ...input,
+        ...presetSplit(90000, ids, { payerId: me.id, kind: 'equal' }),
+      }),
+    ).rejects.toMatchObject({ code: 'notFound' });
+  });
+
   it('links the cash I paid to my account and counts only my share in reports', async () => {
     const { services, db } = createTestServices();
     await onboard(services);

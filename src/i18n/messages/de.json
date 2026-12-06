@@ -363,6 +363,7 @@
     "persistWarning": "Your browser may clear data when storage is low. Allow persistent storage or keep backups."
   },
   "transactions": {
+    "viewDetails": "View details",
     "title": "Transactions",
     "empty": "No transactions",
     "emptyFiltered": "No transactions match your filters.",
@@ -647,6 +648,7 @@
     "currency": "Currency"
   },
   "people": {
+    "viewExpenses": "View and manage expenses",
     "title": "People",
     "you": "You",
     "add": "Add person",
@@ -739,6 +741,35 @@
     "openGroup": "Open group"
   },
   "splits": {
+    "setupTitle": "Who paid, and how is it split?",
+    "custom": "Custom amounts and multiple payers",
+    "breakdownTitle": "Who paid what · each person's share",
+    "person": "Person",
+    "share": "Share",
+    "paidForPerson": "{name} paid",
+    "shareForPerson": "{name}'s share",
+    "yourShareLabel": "Your share",
+    "yourShareAmount": "Your share {amount}",
+    "editExpense": "Edit shared expense",
+    "expenseDetails": "Shared expense details",
+    "recordMissing": "This expense or payment is no longer available.",
+    "fullMode": "The others owe the full amount",
+    "expenseDebts": "Who owes whom for this expense",
+    "debtLine": "{from} owes {to} {amount}",
+    "debtFromYou": "You owe {name} {amount}",
+    "debtToYou": "{name} owes you {amount}",
+    "groupDebtHint": "These are this expense's debts. Your group's overall balance also includes other expenses, payments and simplified debts.",
+    "addedBy": "Added by",
+    "addedAt": "Added",
+    "updatedAt": "Last updated",
+    "quick": {
+      "youEqual": "You paid · split equally",
+      "youFull": "You paid · {name} owes it all",
+      "theyEqual": "{name} paid · split equally",
+      "theyFull": "{name} paid · you owe it all",
+      "othersFull": "{name} paid · everyone else owes it all",
+      "friendFull": "{payer} paid · {name} owes it all"
+    },
     "modes": {
       "equal": "Equally",
       "exact": "Exact amounts",

@@ -1,15 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { onboardWithSamples } from './helpers';
 
 /** Completes onboarding with sample data and waits until the service worker controls the page. */
 async function onboardAndInstall(page: Page) {
-  await page.goto('/en/app');
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('textbox').first().fill('Sri');
-  await page.getByRole('button', { name: 'Start using DhanNest' }).click();
-  await expect(page.getByRole('heading', { name: 'What should we call you?' })).toBeHidden({
-    timeout: 20_000,
-  });
+  await onboardWithSamples(page);
   // Activation happens only after every precache entry was stored.
   await page.waitForFunction(
     async () => {

@@ -73,6 +73,17 @@ function parse(text: string, overrides: Partial<QuickEntryInput> = {}) {
 }
 
 describe('parseQuickEntry', () => {
+  it('reads who paid after "paid by"', () => {
+    const result = parse('dinner 900 with Ravi paid by Priya');
+    expect(result.personIds).toEqual(['ravi', 'priya']);
+    expect(result.payerId).toBe('priya');
+    expect(result.note).toBe('Dinner');
+    expect(parse('dinner 900 paid by: Ravi Kumar').payerId).toBe('ravi-k');
+    expect(parse('lunch 450 with Ravi').payerId).toBeNull();
+    // "paid by" with no name right after it doesn't pick a payer.
+    expect(parse('Priya paid by card 300').payerId).toBeNull();
+  });
+
   it('reads amount, category, friend and note', () => {
     const result = parse('lunch 450 with Ravi');
     expect(result.amount).toBe(45000);

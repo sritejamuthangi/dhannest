@@ -17,6 +17,12 @@ export interface EntryPreset {
   repeatLast?: boolean;
 }
 
+export interface SharedRecordTarget {
+  kind: 'expense' | 'settlement';
+  id: string;
+  view?: 'detail' | 'edit' | 'delete';
+}
+
 interface UiState {
   entryOpen: boolean;
   entryPreset: EntryPreset;
@@ -24,6 +30,9 @@ interface UiState {
   entryNonce: number;
   openEntry: (preset?: EntryPreset) => void;
   closeEntry: () => void;
+  sharedRecord: SharedRecordTarget | null;
+  openSharedRecord: (target: SharedRecordTarget) => void;
+  closeSharedRecord: () => void;
   paletteOpen: boolean;
   setPaletteOpen: (open: boolean) => void;
   /** null = automatic (collapsed on tablets, expanded on laptops). */
@@ -46,6 +55,9 @@ export const useUiStore = create<UiState>()(
           entryNonce: state.entryNonce + 1,
         })),
       closeEntry: () => set({ entryOpen: false }),
+      sharedRecord: null,
+      openSharedRecord: (sharedRecord) => set({ sharedRecord, entryOpen: false }),
+      closeSharedRecord: () => set({ sharedRecord: null }),
       paletteOpen: false,
       setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
       sidebarCollapsed: null,

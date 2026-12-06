@@ -41,6 +41,8 @@ import { useLiveQuery, useServices } from '@/hooks/use-live-query';
 import { useUndoDelete } from '@/hooks/use-undo-delete';
 import { useRouter } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
+import { useUiStore } from '@/lib/stores/ui';
+import { ExpensePaidSummary } from './expense-paid-summary';
 import { AmountList } from './amount-list';
 import { GroupSheet } from './group-sheet';
 import { SettleSheet, type SettlePreset } from './settle-sheet';
@@ -516,17 +518,7 @@ function ExpenseRow({
   const money = (value: number) =>
     format.money(value, expense.currency, { trimZeroFraction: true });
 
-  const payers = expense.payers.filter((payer) => payer.paidAmount > 0);
-  const [onlyPayer] = payers;
-  const paidBy =
-    payers.length === 1 && onlyPayer
-      ? selfIds.has(onlyPayer.personId)
-        ? t('youPaid', { amount: money(onlyPayer.paidAmount) })
-        : t('expensePaidBy', {
-            name: labels.person(onlyPayer.personId),
-            amount: money(onlyPayer.paidAmount),
-          })
-      : t('severalPaid', { amount: money(expense.totalAmount) });
+  const openSharedRecord = useUiStore((state) => state.openSharedRecord);
 
   let mine = 0;
   for (const [personId, net] of expenseNets(expense)) if (selfIds.has(personId)) mine += net;
@@ -543,35 +535,41 @@ function ExpenseRow({
 
   return (
     <li className="flex items-center gap-3 rounded-2xl border border-border/60 bg-surface/50 p-3">
-      <IconTile
-        icon={labels.categoryIcon(expense.categoryId)}
-        color={labels.categoryColor(expense.categoryId)}
-        size="sm"
-      />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">{expense.description}</p>
-        <p className="mt-0.5 truncate text-xs text-muted-foreground" dir="auto">
-          {format.day(expense.date, todayIsoDate(), {
-            today: tCommon('today'),
-            yesterday: tCommon('yesterday'),
-          })}{' '}
-          · {paidBy}
-        </p>
-      </div>
-      <div className="shrink-0 text-end">
-        <p className="tabular text-sm font-semibold" dir="auto">
-          {money(expense.totalAmount)}
-        </p>
-        <p
-          dir="auto"
-          className={cn(
-            'mt-0.5 text-[11px] font-medium',
-            mine > 0 ? 'text-positive' : mine < 0 ? 'text-negative' : 'text-muted-foreground',
-          )}
-        >
-          {effect}
-        </p>
-      </div>
+      <button
+        type="button"
+        onClick={() => openSharedRecord({ kind: 'expense', id: expense.id })}
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl text-start focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
+      >
+        <IconTile
+          icon={labels.categoryIcon(expense.categoryId)}
+          color={labels.categoryColor(expense.categoryId)}
+          size="sm"
+        />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold">{expense.description}</p>
+          <p className="mt-0.5 truncate text-xs text-muted-foreground" dir="auto">
+            {format.day(expense.date, todayIsoDate(), {
+              today: tCommon('today'),
+              yesterday: tCommon('yesterday'),
+            })}{' '}
+          </p>
+          <ExpensePaidSummary expense={expense} />
+        </div>
+        <div className="shrink-0 text-end">
+          <p className="tabular text-sm font-semibold" dir="auto">
+            {money(expense.totalAmount)}
+          </p>
+          <p
+            dir="auto"
+            className={cn(
+              'mt-0.5 text-[11px] font-medium',
+              mine > 0 ? 'text-positive' : mine < 0 ? 'text-negative' : 'text-muted-foreground',
+            )}
+          >
+            {effect}
+          </p>
+        </div>
+      </button>
       <Menu>
         <MenuTrigger asChild>
           <Button

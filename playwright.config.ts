@@ -33,7 +33,8 @@ export default defineConfig({
       ? `pnpm start -p ${PORT}`
       : `pnpm build && pnpm start -p ${PORT}`,
     url: `${baseURL}/en`,
-    reuseExistingServer: !process.env.CI,
+    // Reusing a server must be explicit, otherwise a stale build can invalidate the run.
+    reuseExistingServer: process.env.E2E_REUSE_SERVER === '1' && !process.env.CI,
     timeout: 600_000,
     env: {
       NEXT_PUBLIC_GOOGLE_CLIENT_ID: 'e2e-test-client.apps.googleusercontent.com',

@@ -363,6 +363,7 @@
     "persistWarning": "浏览器可能在存储不足时清除数据。允许持久化存储或保留备份。"
   },
   "transactions": {
+    "viewDetails": "查看详情",
     "title": "交易",
     "empty": "暂无交易",
     "emptyFiltered": "没有符合筛选的交易。",
@@ -647,6 +648,7 @@
     "currency": "货币"
   },
   "people": {
+    "viewExpenses": "查看和管理费用",
     "title": "人物",
     "you": "你",
     "add": "添加人物",
@@ -739,6 +741,35 @@
     "openGroup": "打开群组"
   },
   "splits": {
+    "setupTitle": "谁付了款，如何分摊？",
+    "custom": "自定义金额和多人付款",
+    "breakdownTitle": "各自付款金额与分摊份额",
+    "person": "成员",
+    "share": "份额",
+    "paidForPerson": "{name}的付款金额",
+    "shareForPerson": "{name}的份额",
+    "yourShareLabel": "你的份额",
+    "yourShareAmount": "你的份额 {amount}",
+    "editExpense": "编辑共同费用",
+    "expenseDetails": "共同费用详情",
+    "recordMissing": "此费用或付款已不可用。",
+    "fullMode": "其余成员承担全部金额",
+    "expenseDebts": "这笔费用中谁欠谁",
+    "debtLine": "{from}欠{to} {amount}",
+    "debtFromYou": "你欠{name} {amount}",
+    "debtToYou": "{name}欠你 {amount}",
+    "groupDebtHint": "这里只显示这笔费用的欠款。群组总余额还包含其他费用、付款以及简化后的债务。",
+    "addedBy": "添加人",
+    "addedAt": "添加时间",
+    "updatedAt": "最后更新时间",
+    "quick": {
+      "youEqual": "你付款 · 平均分摊",
+      "youFull": "你付款 · {name}承担全部",
+      "theyEqual": "{name}付款 · 平均分摊",
+      "theyFull": "{name}付款 · 你承担全部",
+      "othersFull": "{name}付款 · 其他成员承担全部",
+      "friendFull": "{payer}付款 · {name}承担全部"
+    },
     "modes": {
       "equal": "平均",
       "exact": "精确金额",

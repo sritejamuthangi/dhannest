@@ -7,7 +7,6 @@ import { toast } from 'sonner';
 import {
   currencyExponent,
   parseAmount,
-  splitEvenly,
   toInputString,
   todayIsoDate,
   type Frequency,
@@ -37,6 +36,8 @@ import { useLiveQuery, useServices } from '@/hooks/use-live-query';
 import { useMoneyInput } from '@/hooks/use-money-input';
 import { useUiStore, type EntryPreset } from '@/lib/stores/ui';
 import { cn } from '@/lib/utils';
+import { initialSplitDraft, previewSplit } from '@/features/people/split-draft';
+import { SplitEditor } from '@/features/people/split-editor';
 import { AmountKeypad } from './amount-keypad';
 import { findBudgetWarning } from './budget-warning';
 
@@ -61,6 +62,8 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
   const tToasts = useTranslations('toasts');
   const tNlp = useTranslations('nlp');
   const tRecurring = useTranslations('recurring');
+  const tErrors = useTranslations('errors');
+  const tSplits = useTranslations('splits');
   const locale = useLocale();
   const services = useServices();
   const showError = useErrorToast();
@@ -93,6 +96,7 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [split, setSplit] = useState(preset.split ?? false);
   const [personIds, setPersonIds] = useState<string[]>(preset.personIds ?? []);
+  const [splitDraft, setSplitDraft] = useState(() => initialSplitDraft(self?.id ?? ''));
   const [personSearch, setPersonSearch] = useState('');
   const [addingPerson, setAddingPerson] = useState(false);
   const [repeat, setRepeat] = useState<Frequency | 'none'>('none');
@@ -160,8 +164,8 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
 
   const friends = people.filter((person) => !person.isSelf);
   const selectedPeople = friends.filter((person) => personIds.includes(person.id));
-  const shareCount = personIds.length + 1;
-  const myShare = money.minor ? (splitEvenly(money.minor, shareCount)[0] ?? 0) : 0;
+  const splitPeopleIds = [...(self ? [self.id] : []), ...selectedPeople.map((person) => person.id)];
+  const splitPreview = previewSplit(splitDraft, splitPeopleIds, money.minor, currency, locale);
 
   function applyTransaction(tx: Transaction) {
     setType(tx.type);
@@ -192,6 +196,7 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
     }
     setPersonIds(template.personIds);
     setSplit(template.personIds.length > 0);
+    setSplitDraft(initialSplitDraft(self?.id ?? ''));
     setSmartApplied(false);
     void services.templates.touch(template.id);
   }
@@ -242,14 +247,6 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Parse the initial smart text once (presets from the command palette).
-  useEffect(() => {
-    if (!preset.text || preset.editTransactionId || smartAppliedRef.current) return;
-    smartAppliedRef.current = true;
-    applySmart(preset.text);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   function applySmart(text: string) {
     setSmartText(text);
     if (!text.trim()) {
@@ -277,6 +274,13 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
     if (result.personIds.length) {
       setPersonIds(result.personIds);
       setSplit(true);
+      if (result.payerId) {
+        setSplitDraft((current) => ({
+          ...current,
+          payerId: result.payerId ?? '',
+          multiple: false,
+        }));
+      }
       applied = true;
     }
     if (result.matched.date) {
@@ -290,6 +294,14 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
     if (result.note) setNote(result.note);
     setSmartApplied(applied);
   }
+
+  // Parse the initial smart text once (presets from the command palette).
+  useEffect(() => {
+    if (!preset.text || preset.editTransactionId || smartAppliedRef.current) return;
+    smartAppliedRef.current = true;
+    applySmart(preset.text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function changeType(next: TransactionType) {
     setType(next);
@@ -306,6 +318,9 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
     setPersonIds((current) =>
       current.includes(personId) ? current.filter((id) => id !== personId) : [...current, personId],
     );
+    if (personIds.includes(personId) && splitDraft.payerId === personId) {
+      setSplitDraft({ ...splitDraft, payerId: self?.id ?? '', excluded: [] });
+    }
   }
 
   async function addPerson() {
@@ -397,7 +412,9 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
   }
 
   async function save(andNew: boolean) {
-    if (!account) {
+    if (busy) return;
+    const isSplit = split && type === 'expense' && !editId;
+    if (!account && !isSplit) {
       toast.error(t('accountRequired'));
       return;
     }
@@ -411,7 +428,7 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
         toast.error(t('toAccountRequired'));
         return;
       }
-      if (toAccount.id === account.id) {
+      if (toAccount.id === account?.id) {
         toast.error(t('accountRequired'));
         return;
       }
@@ -422,8 +439,12 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
       toast.error(t('toAccountRequired'));
       return;
     }
-    if (split && type === 'expense' && personIds.length === 0) {
+    if (isSplit && selectedPeople.length === 0) {
       toast.error(t('splitNoPeople'));
+      return;
+    }
+    if (isSplit && splitPreview.error) {
+      toast.error(tErrors(splitPreview.error));
       return;
     }
 
@@ -431,7 +452,7 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
     try {
       const input = {
         type,
-        accountId: account.id,
+        accountId: account?.id ?? '',
         toAccountId: type === 'transfer' ? (toAccount?.id ?? null) : null,
         amount,
         toAmount: parsedToAmount,
@@ -460,22 +481,25 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
         type,
         date,
         categoryId: input.categoryId,
-        currency: account.currency,
+        currency,
       };
 
-      if (split && type === 'expense' && personIds.length > 0) {
-        const me = self ?? (await services.people.ensureSelf());
+      if (isSplit) {
         const description = note.trim() || labels.category(categoryId) || tCommon('new');
         await services.sharedExpenses.create({
           date,
           description: description.slice(0, 120),
           categoryId,
-          currency: account.currency,
+          currency,
           totalAmount: amount,
-          payers: [{ personId: me.id, paidAmount: amount }],
-          splitMode: 'equal',
-          splitInputs: [me.id, ...personIds].map((personId) => ({ personId, value: 1 })),
-          accountId: account.id,
+          payers: splitPreview.payers,
+          splitMode: splitDraft.mode,
+          splitInputs: splitPreview.inputs,
+          accountId: splitPreview.payers.some(
+            (payer) => selfIds.has(payer.personId) && payer.paidAmount > 0,
+          )
+            ? (account?.id ?? null)
+            : null,
         });
         saved = { ...saved, categoryId };
       } else if (repeat !== 'none') {
@@ -495,6 +519,7 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
         setSmartText('');
         setSmartApplied(false);
         setPersonIds([]);
+        setSplitDraft(initialSplitDraft(self?.id ?? ''));
         setSplit(false);
         setRepeat('none');
         setToAmountText('');
@@ -659,6 +684,7 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Field
+            hint={split && type === 'expense' ? tSplits('accountHint') : undefined}
             label={
               type === 'transfer'
                 ? tTransactions('fields.fromAccount')
@@ -671,6 +697,9 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
                 value={accountId}
                 onChange={(event) => setAccountId(event.target.value)}
               >
+                {split && type === 'expense' ? (
+                  <option value="">{tSplits('noAccount')}</option>
+                ) : null}
                 {aliveAccounts.map((row) => (
                   <option key={row.id} value={row.id}>
                     {labels.accountName(row)} · {row.currency}
@@ -758,7 +787,7 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
                       type="button"
                       onClick={() => togglePerson(person.id)}
                       aria-label={t('splitWith') + ' ' + person.name}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary-soft py-1 ps-1 pe-2.5 text-[13px] font-medium text-primary"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary-soft py-1 ps-1 pe-2.5 text-[13px] font-medium text-primary focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
                     >
                       <Avatar
                         name={person.name}
@@ -771,14 +800,20 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
                     </button>
                   ))}
                   {friends
-                    .filter((person) => !personIds.includes(person.id))
+                    .filter(
+                      (person) =>
+                        !personIds.includes(person.id) &&
+                        person.name
+                          .toLocaleLowerCase(locale)
+                          .includes(personSearch.trim().toLocaleLowerCase(locale)),
+                    )
                     .slice(0, 6)
                     .map((person) => (
                       <button
                         key={person.id}
                         type="button"
                         onClick={() => togglePerson(person.id)}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface/70 py-1 ps-1 pe-3 text-[13px] font-medium hover:bg-accent"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-surface/70 py-1 ps-1 pe-3 text-[13px] font-medium hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
                       >
                         <Avatar
                           name={person.name}
@@ -818,26 +853,13 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
                 {personIds.length === 0 ? (
                   <p className="text-xs font-medium text-warning">{t('splitNoPeople')}</p>
                 ) : (
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                    <span>
-                      {t('yourShare')}:{' '}
-                      <strong className="text-foreground">
-                        {format.money(myShare, currency, { trimZeroFraction: true })}
-                      </strong>
-                    </span>
-                    <span>
-                      {t('eachShare', {
-                        amount: format.money(
-                          splitEvenly(money.minor ?? 0, shareCount)[0] ?? 0,
-                          currency,
-                          { trimZeroFraction: true },
-                        ),
-                      })}
-                    </span>
-                    <span>
-                      {t('paidBy')}: {t('you')}
-                    </span>
-                  </div>
+                  <SplitEditor
+                    value={splitDraft}
+                    onChange={setSplitDraft}
+                    personIds={splitPeopleIds}
+                    total={money.minor}
+                    currency={currency}
+                  />
                 )}
               </>
             ) : null}

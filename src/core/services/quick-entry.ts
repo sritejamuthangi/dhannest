@@ -49,6 +49,8 @@ export interface QuickEntryResult {
   type: TransactionType;
   categoryId: string | null;
   personIds: string[];
+  /** The friend named right after a "paid by" word ("dinner 900 paid by Priya"), if any. */
+  payerId: string | null;
   date: IsoDate;
   note: string;
   /** What the parser understood, for a subtle "filled from your text" hint. */
@@ -267,6 +269,7 @@ export function parseQuickEntry(input: QuickEntryInput): QuickEntryResult {
     type: 'expense',
     categoryId: null,
     personIds: [],
+    payerId: null,
     date: today,
     note: '',
     matched: { amount: false, categoryId: null, personIds: [], date: false, type: null },
@@ -301,6 +304,24 @@ export function parseQuickEntry(input: QuickEntryInput): QuickEntryResult {
         [...words.with, ...words.paidBy].map((word) => normalize(word, locale)),
       )
     : [];
+  const paidByRanges = personMatch.ids.length
+    ? matchWordRanges(
+        masked,
+        words.paidBy.map((word) => normalize(word, locale)),
+      ).sort((a, b) => a.start - b.start)
+    : [];
+  let payerId: string | null = null;
+  for (const connector of paidByRanges) {
+    // The payer is the name that directly follows "paid by" (spaces and light punctuation only).
+    const index = personMatch.ranges.findIndex(
+      (range) =>
+        range.start >= connector.end && /^[\s:,-]*$/u.test(lower.slice(connector.end, range.start)),
+    );
+    if (index >= 0) {
+      payerId = personMatch.ids[index] ?? null;
+      break;
+    }
+  }
 
   const date = explicitDate ? explicitDate.date : yesterdayMatch ? addDays(today, -1) : today;
 
@@ -318,6 +339,7 @@ export function parseQuickEntry(input: QuickEntryInput): QuickEntryResult {
     type,
     categoryId: category?.id ?? null,
     personIds: personMatch.ids,
+    payerId,
     date,
     note: cleanNote(noteSource, removal, locale),
     matched: {

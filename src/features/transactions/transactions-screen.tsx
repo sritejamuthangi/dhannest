@@ -44,6 +44,7 @@ export function TransactionsScreen() {
   const { accounts, categories } = useAppData();
   const transactions = useLiveQuery((svc) => svc.repos.transactions.list(), []);
   const openEntry = useUiStore((state) => state.openEntry);
+  const openSharedRecord = useUiStore((state) => state.openSharedRecord);
   const searchFocusNonce = useUiStore((state) => state.searchFocusNonce);
   const searchRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
@@ -145,6 +146,18 @@ export function TransactionsScreen() {
     } catch (error) {
       showError(error);
     }
+  }
+
+  function openTransaction(tx: Transaction, view: 'detail' | 'edit' | 'delete') {
+    if (tx.sharedExpenseId) openSharedRecord({ kind: 'expense', id: tx.sharedExpenseId, view });
+    else if (tx.settlementId)
+      openSharedRecord({
+        kind: 'settlement',
+        id: tx.settlementId,
+        view: view === 'edit' ? 'detail' : view,
+      });
+    else if (view === 'delete') setDeleteTarget(tx);
+    else openEntry({ editTransactionId: tx.id });
   }
 
   return (
@@ -313,9 +326,10 @@ export function TransactionsScreen() {
                     key={tx.id}
                     transaction={tx}
                     last={index === rows.length - 1}
-                    onEdit={() => openEntry({ editTransactionId: tx.id })}
+                    onOpen={() => openTransaction(tx, 'detail')}
+                    onEdit={() => openTransaction(tx, 'edit')}
                     onDuplicate={() => void duplicate(tx)}
-                    onDelete={() => setDeleteTarget(tx)}
+                    onDelete={() => openTransaction(tx, 'delete')}
                   />
                 ))}
               </div>
@@ -356,12 +370,14 @@ export function TransactionsScreen() {
 function TransactionRow({
   transaction,
   last,
+  onOpen,
   onEdit,
   onDuplicate,
   onDelete,
 }: {
   transaction: Transaction;
   last: boolean;
+  onOpen: () => void;
   onEdit: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -394,8 +410,7 @@ function TransactionRow({
     >
       <button
         type="button"
-        onClick={linkedLabel ? undefined : onEdit}
-        disabled={linkedLabel !== null}
+        onClick={onOpen}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-start focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default"
       >
         <IconTile
@@ -439,16 +454,16 @@ function TransactionRow({
           </Button>
         </MenuTrigger>
         <MenuContent align="end">
-          <MenuItem onSelect={onEdit} disabled={linkedLabel !== null}>
+          <MenuItem onSelect={onEdit}>
             <Pencil />
-            {tCommon('edit')}
+            {transaction.settlementId ? t('viewDetails') : tCommon('edit')}
           </MenuItem>
           <MenuItem onSelect={onDuplicate}>
             <Plus />
             {t('duplicate')}
           </MenuItem>
           <MenuSeparator />
-          <MenuItem destructive onSelect={onDelete} disabled={linkedLabel !== null}>
+          <MenuItem destructive onSelect={onDelete}>
             <Trash2 />
             {tCommon('delete')}
           </MenuItem>

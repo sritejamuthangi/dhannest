@@ -42,6 +42,8 @@ import { useLiveQuery, useServices } from '@/hooks/use-live-query';
 import { useUndoDelete } from '@/hooks/use-undo-delete';
 import { Link, useRouter } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
+import { useUiStore } from '@/lib/stores/ui';
+import { ExpensePaidSummary } from './expense-paid-summary';
 import { PersonBalance } from './amount-list';
 import { PersonSheet } from './person-sheet';
 import { SettleSheet } from './settle-sheet';
@@ -260,11 +262,22 @@ function PersonDetailView({ person }: { person: Person }) {
                     <Breakdown key={summary.currency} summary={summary} name={name} />
                   ))}
                 </div>
+                <a
+                  href="#person-history"
+                  className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+                >
+                  {t('viewExpenses')}
+                  <ChevronRight className="size-4 rtl:rotate-180" />
+                </a>
               </section>
             ) : null}
           </Card>
 
-          <section className="grid min-w-0 grid-cols-1 gap-2">
+          <section
+            id="person-history"
+            className="grid min-w-0 scroll-mt-6 grid-cols-1 gap-2"
+            tabIndex={-1}
+          >
             <h2 className="text-sm font-semibold text-muted-foreground">{t('ledger')}</h2>
             {entries.length === 0 ? (
               <EmptyState
@@ -429,6 +442,7 @@ function LedgerRow({
   const format = useFormat();
   const labels = useLabels();
   const { groupsById, selfIds } = useAppData();
+  const openSharedRecord = useUiStore((state) => state.openSharedRecord);
   const group = entry.groupId ? groupsById.get(entry.groupId) : undefined;
   const money = (value: number, currency: CurrencyCode = entry.currency) =>
     format.money(value, currency, { trimZeroFraction: true });
@@ -488,51 +502,62 @@ function LedgerRow({
 
   return (
     <li className="flex items-center gap-3 rounded-2xl border border-border/60 bg-surface/50 p-3">
-      {icon}
-      <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <p className="truncate text-sm font-semibold">{title}</p>
-          {group && entry.kind !== 'groupAdjustment' ? (
-            <Badge variant="outline" className="h-5 max-w-32 shrink-0 truncate px-2 text-[10px]">
-              {group.name}
-            </Badge>
-          ) : null}
+      <button
+        type="button"
+        disabled={!expense && !settlement}
+        onClick={() => {
+          if (expense) openSharedRecord({ kind: 'expense', id: expense.id });
+          else if (settlement) openSharedRecord({ kind: 'settlement', id: settlement.id });
+        }}
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl text-start focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
+      >
+        {icon}
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <p className="truncate text-sm font-semibold">{title}</p>
+            {group && entry.kind !== 'groupAdjustment' ? (
+              <Badge variant="outline" className="h-5 max-w-32 shrink-0 truncate px-2 text-[10px]">
+                {group.name}
+              </Badge>
+            ) : null}
+          </div>
+          <p className="mt-0.5 truncate text-xs text-muted-foreground" dir="auto">
+            {detail && !expense ? `${day} · ${detail}` : day}
+          </p>
+          {expense ? <ExpensePaidSummary expense={expense} /> : null}
         </div>
-        <p className="mt-0.5 truncate text-xs text-muted-foreground" dir="auto">
-          {detail ? `${day} · ${detail}` : day}
-        </p>
-      </div>
-      <div className="shrink-0 text-end">
-        <p
-          dir="auto"
-          className={cn(
-            'tabular text-sm font-semibold',
-            entry.effect > 0
-              ? 'text-positive'
-              : entry.effect < 0
-                ? 'text-negative'
-                : 'text-muted-foreground',
-          )}
-        >
-          <span className="sr-only">{effectLabel}</span>
-          <span aria-hidden="true">
-            {entry.effect === 0
-              ? '—'
-              : format.money(entry.effect, entry.currency, {
-                  trimZeroFraction: true,
-                  signDisplay: 'exceptZero',
-                })}
-          </span>
-        </p>
-        <p className="mt-0.5 tabular text-[11px] text-muted-foreground" dir="auto">
-          {t('runningBalance', {
-            amount: format.money(entry.balance, entry.currency, {
-              trimZeroFraction: true,
-              signDisplay: 'exceptZero',
-            }),
-          })}
-        </p>
-      </div>
+        <div className="shrink-0 text-end">
+          <p
+            dir="auto"
+            className={cn(
+              'tabular text-sm font-semibold',
+              entry.effect > 0
+                ? 'text-positive'
+                : entry.effect < 0
+                  ? 'text-negative'
+                  : 'text-muted-foreground',
+            )}
+          >
+            <span className="sr-only">{effectLabel}</span>
+            <span aria-hidden="true">
+              {entry.effect === 0
+                ? '—'
+                : format.money(entry.effect, entry.currency, {
+                    trimZeroFraction: true,
+                    signDisplay: 'exceptZero',
+                  })}
+            </span>
+          </p>
+          <p className="mt-0.5 tabular text-[11px] text-muted-foreground" dir="auto">
+            {t('runningBalance', {
+              amount: format.money(entry.balance, entry.currency, {
+                trimZeroFraction: true,
+                signDisplay: 'exceptZero',
+              }),
+            })}
+          </p>
+        </div>
+      </button>
       {entry.kind === 'groupAdjustment' && group ? (
         <Button variant="ghost" size="icon-sm" asChild className="text-muted-foreground">
           <Link href={`/app/people?group=${group.id}`} aria-label={t('openGroup')}>

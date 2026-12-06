@@ -59,9 +59,15 @@ export function createSharedExpenseService(ctx: ServiceContext, transactions: Tr
     return selfIdsOf(await repos.people.list());
   }
 
-  async function assertPeopleExist(personIds: readonly string[]): Promise<void> {
+  async function assertPeopleExist(
+    personIds: readonly string[],
+    retained = new Set<string>(),
+  ): Promise<void> {
     const people = await repos.people.getMany(personIds);
-    if (people.length !== new Set(personIds).size || people.some((person) => person.deletedAt)) {
+    if (
+      people.length !== new Set(personIds).size ||
+      people.some((person) => person.deletedAt && !retained.has(person.id))
+    ) {
       throw new DomainError('notFound');
     }
   }
@@ -69,6 +75,7 @@ export function createSharedExpenseService(ctx: ServiceContext, transactions: Tr
   async function build(
     input: SharedExpenseInput,
     base: Pick<SharedExpense, 'id' | 'createdAt' | 'createdBy'>,
+    retained?: Set<string>,
   ): Promise<SharedExpense> {
     if (!input.description.trim()) throw new DomainError('nameRequired');
     if (!isIsoDate(input.date)) throw new DomainError('invalidDate');
@@ -78,7 +85,10 @@ export function createSharedExpenseService(ctx: ServiceContext, transactions: Tr
       inputs: input.splitInputs,
     });
     const payers = normalizePayers(input.totalAmount, input.payers);
-    await assertPeopleExist([...new Set([...payers, ...splits].map((entry) => entry.personId))]);
+    await assertPeopleExist(
+      [...new Set([...payers, ...splits, ...input.splitInputs].map((entry) => entry.personId))],
+      retained,
+    );
     if (input.groupId) {
       const group = await repos.groups.get(input.groupId);
       if (!group || group.deletedAt) throw new DomainError('notFound');
@@ -171,7 +181,13 @@ export function createSharedExpenseService(ctx: ServiceContext, transactions: Tr
     return uow.run(async () => {
       const current = await repos.sharedExpenses.get(id);
       if (!current || current.deletedAt) throw new DomainError('notFound');
-      const next = await build(input, current);
+      // Deleting a friend keeps shared history; an edit can retain those existing participants.
+      const retained = new Set(
+        [...current.payers, ...current.splits, ...current.splitInputs].map(
+          (entry) => entry.personId,
+        ),
+      );
+      const next = await build(input, current, retained);
       await repos.sharedExpenses.put(next);
       await syncLinkedTransaction(next);
       return next;

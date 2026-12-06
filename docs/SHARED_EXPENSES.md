@@ -21,6 +21,13 @@ exists.
 
 ## Split modes
 
+Quick add and People use the same split editor. With one friend, four shortcuts cover **you paid,
+split equally**, **you paid, they owe it all**, **they paid, split equally** and **they paid, you owe
+it all**. With more people, choose the payer and split equally among everyone or only the others.
+The latter uses an equal split with the payer excluded (zero input), so changing the total still
+assigns the full amount to the others. Custom options support multiple payers and every mode below.
+The preview always shows each person's **paid amount** and **share**, independently.
+
 | Mode         | Input per person          | Result                                       |
 | ------------ | ------------------------- | -------------------------------------------- |
 | `equal`      | included or not           | total ÷ n                                    |
@@ -86,6 +93,11 @@ A settlement from A to B reduces what A owes B. It never changes the original ex
 - If an account is chosen, a linked income/expense transaction is created in that account.
 
 ## Accounts and reports
+
+Tap an expense in a friend's history, a group, or its linked Transactions row to open its details:
+all contributions and shares, per-expense debts, creation/update times, and visible Edit/Delete
+actions. Group-wide simplified balances can differ from the debts of a single expense. Editing
+history can retain a deleted friend who already participated; new expenses require active friends.
 
 - When I pay for a shared expense from one of my accounts, a linked expense transaction for the
   amount **I paid** is created, edited and deleted together with the expense. Linked transactions
