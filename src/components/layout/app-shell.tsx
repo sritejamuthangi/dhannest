@@ -9,6 +9,7 @@ import { FastEntrySheet } from '@/features/entry/fast-entry-sheet';
 import { OnboardingOverlay } from '@/features/onboarding/onboarding-overlay';
 import { SharedRecordOverlay } from '@/features/people/shared-record-overlay';
 import { ReminderRunner } from '@/features/reminders/reminder-runner';
+import { SharedLinkOverlay } from '@/features/sharing/shared-link-overlay';
 import { GuidedTour, TourGate } from '@/features/tour/guided-tour';
 import { useHotkeys } from '@/hooks/use-hotkeys';
 import { useServices } from '@/hooks/use-live-query';
@@ -133,6 +134,7 @@ function ShellChrome({ children }: { children: ReactNode }) {
       <CommandPalette />
       <FastEntrySheet />
       <SharedRecordOverlay />
+      <SharedLinkOverlay />
       <FeedbackButton />
       <OnboardingGate />
       <GuidedTour />

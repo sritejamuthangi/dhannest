@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import type { CurrencyCode, Group } from '@/core/domain';
+import { groupSelfId } from '@/core/services';
 import { useAppData } from '@/components/providers/app-data';
 import { Avatar, IconTile } from '@/components/ui/display';
 import { Button } from '@/components/ui/button';
@@ -45,14 +46,19 @@ function GroupForm({ group, onClose }: { group: Group | null; onClose: () => voi
   const services = useServices();
   const labels = useLabels();
   const showError = useErrorToast();
-  const { people, self, settings } = useAppData();
+  const { people, self, selfIds, settings } = useAppData();
   const friends = people.filter((person) => !person.isSelf);
+  // A group shared with me knows me by its own member id; keep that one.
+  const meId = (group ? groupSelfId(group, selfIds) : undefined) ?? self?.id;
+  const me = people.find((person) => person.id === meId);
   const [name, setName] = useState(group?.name ?? '');
   const [currency, setCurrency] = useState<CurrencyCode>(
     group?.currency ?? settings.primaryCurrency,
   );
   const [memberIds, setMemberIds] = useState<string[]>(() =>
-    group ? group.memberIds.filter((id) => id !== self?.id && people.some((p) => p.id === id)) : [],
+    group
+      ? group.memberIds.filter((id) => !selfIds.has(id) && people.some((p) => p.id === id))
+      : [],
   );
   const [color, setColor] = useState(group?.color ?? 'violet');
   const [busy, setBusy] = useState(false);
@@ -80,7 +86,7 @@ function GroupForm({ group, onClose }: { group: Group | null; onClose: () => voi
         await services.people.updateGroup(group.id, {
           name: trimmed,
           currency,
-          memberIds: self ? [self.id, ...memberIds] : memberIds,
+          memberIds: meId ? [meId, ...memberIds] : memberIds,
           color,
         });
       } else {
@@ -156,15 +162,15 @@ function GroupForm({ group, onClose }: { group: Group | null; onClose: () => voi
         <div className="grid grid-cols-1 gap-2">
           <Label>{t('members')}</Label>
           <div className="flex flex-wrap gap-1.5">
-            {self ? (
+            {me ? (
               <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary-soft py-1 ps-1 pe-3 text-[13px] font-medium text-primary">
                 <Avatar
-                  name={labels.person(self.id)}
-                  color={self.avatarColor}
+                  name={labels.person(me.id)}
+                  color={me.avatarColor}
                   size="sm"
                   className="size-7"
                 />
-                {labels.person(self.id)}
+                {labels.person(me.id)}
               </span>
             ) : null}
             {friends.map((person) => {

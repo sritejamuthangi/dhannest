@@ -6,6 +6,7 @@ import {
   MoreHorizontal,
   Pencil,
   Plus,
+  Share2,
   Sparkles,
   Trash2,
   Users,
@@ -42,6 +43,7 @@ import { useUndoDelete } from '@/hooks/use-undo-delete';
 import { useRouter } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import { useUiStore } from '@/lib/stores/ui';
+import { ShareGroupSheet } from '@/features/sharing/share-group-sheet';
 import { ExpensePaidSummary } from './expense-paid-summary';
 import { AmountList } from './amount-list';
 import { GroupSheet } from './group-sheet';
@@ -82,6 +84,7 @@ export function GroupDetail({ groupId }: { groupId: string }) {
 function GroupDetailView({ group }: { group: Group }) {
   const t = useTranslations('people');
   const tCommon = useTranslations('common');
+  const tShared = useTranslations('sharedGroups');
   const { peopleById, selfIds } = useAppData();
   const services = useServices();
   const showError = useErrorToast();
@@ -108,6 +111,7 @@ function GroupDetailView({ group }: { group: Group }) {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<SharedDeleteTarget | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const view = useMemo(() => {
@@ -201,24 +205,39 @@ function GroupDetailView({ group }: { group: Group }) {
           </span>
         }
         actions={
-          <Menu>
-            <MenuTrigger asChild>
-              <Button variant="glass" size="icon-sm" aria-label={tCommon('more')}>
-                <MoreHorizontal />
-              </Button>
-            </MenuTrigger>
-            <MenuContent align="end">
-              <MenuItem onSelect={() => setEditOpen(true)}>
-                <Pencil />
-                {t('editGroup')}
-              </MenuItem>
-              <MenuSeparator />
-              <MenuItem destructive onSelect={() => setDeleteOpen(true)}>
-                <Trash2 />
-                {tCommon('delete')}
-              </MenuItem>
-            </MenuContent>
-          </Menu>
+          <>
+            <Button
+              variant="glass"
+              size="icon-sm"
+              aria-label={tShared('share')}
+              title={tShared('share')}
+              onClick={() => setShareOpen(true)}
+            >
+              <Share2 />
+            </Button>
+            <Menu>
+              <MenuTrigger asChild>
+                <Button variant="glass" size="icon-sm" aria-label={tCommon('more')}>
+                  <MoreHorizontal />
+                </Button>
+              </MenuTrigger>
+              <MenuContent align="end">
+                <MenuItem onSelect={() => setEditOpen(true)}>
+                  <Pencil />
+                  {t('editGroup')}
+                </MenuItem>
+                <MenuItem onSelect={() => setShareOpen(true)}>
+                  <Share2 />
+                  {tShared('share')}
+                </MenuItem>
+                <MenuSeparator />
+                <MenuItem destructive onSelect={() => setDeleteOpen(true)}>
+                  <Trash2 />
+                  {tCommon('delete')}
+                </MenuItem>
+              </MenuContent>
+            </Menu>
+          </>
         }
       />
 
@@ -417,6 +436,7 @@ function GroupDetailView({ group }: { group: Group }) {
         preset={settlePreset}
       />
       <GroupSheet open={editOpen} onOpenChange={setEditOpen} group={group} />
+      <ShareGroupSheet open={shareOpen} onOpenChange={setShareOpen} group={group} />
       {deleteTarget ? (
         <SharedDeleteDialog target={deleteTarget} onClose={() => setDeleteTarget(null)} />
       ) : null}

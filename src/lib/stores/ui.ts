@@ -35,6 +35,10 @@ interface UiState {
   closeSharedRecord: () => void;
   paletteOpen: boolean;
   setPaletteOpen: (open: boolean) => void;
+  /** A shared-group link payload waiting to be previewed (memory only, never persisted). */
+  sharedLink: string | null;
+  openSharedLink: (payload: string) => void;
+  closeSharedLink: () => void;
   /** Guided tour (device-local; remembered in localStorage). */
   tourOpen: boolean;
   tourDone: boolean;
@@ -65,6 +69,9 @@ export const useUiStore = create<UiState>()(
       closeSharedRecord: () => set({ sharedRecord: null }),
       paletteOpen: false,
       setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
+      sharedLink: null,
+      openSharedLink: (sharedLink) => set({ sharedLink, entryOpen: false, paletteOpen: false }),
+      closeSharedLink: () => set({ sharedLink: null }),
       tourOpen: false,
       tourDone: false,
       startTour: () => set({ tourOpen: true }),

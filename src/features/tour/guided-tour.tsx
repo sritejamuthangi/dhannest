@@ -123,9 +123,11 @@ export function TourGate() {
   const { settings } = useAppData();
   const tourDone = useUiStore((state) => state.tourDone);
   const startTour = useUiStore((state) => state.startTour);
+  // Someone opened a shared-group link: show that first, the tour follows when it closes.
+  const sharedLinkPending = useUiStore((state) => state.sharedLink !== null);
 
   useEffect(() => {
-    if (!settings.onboardingCompleted || tourDone) return;
+    if (!settings.onboardingCompleted || tourDone || sharedLinkPending) return;
     let pending = false;
     try {
       pending = sessionStorage.getItem(TOUR_PENDING_KEY) === '1';
@@ -139,7 +141,7 @@ export function TourGate() {
       /* ignore */
     }
     startTour();
-  }, [settings.onboardingCompleted, tourDone, startTour]);
+  }, [settings.onboardingCompleted, tourDone, startTour, sharedLinkPending]);
 
   return null;
 }

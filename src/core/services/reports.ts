@@ -117,17 +117,24 @@ export function categoryBreakdown(
     kind?: 'expense' | 'income';
     categories?: readonly Category[];
     rollup?: boolean;
+    /**
+     * Category ids this device knows (deleted ones included). Others, such as a category that
+     * only exists on another member's device in a shared group, count as uncategorized.
+     */
+    knownCategoryIds?: { has(id: string): boolean };
   },
 ): CategoryTotal[] {
   const kind = options.kind ?? 'expense';
   const roots = options.rollup && options.categories ? rootCategoryMap(options.categories) : null;
+  const known = options.knownCategoryIds;
   const totals = new Map<string | null, number>();
   let sum = 0;
   for (const item of items) {
     if (item.kind !== kind || item.currency !== options.currency) continue;
     if (item.date < options.from || item.date > options.to) continue;
-    const key =
-      item.categoryId && roots ? (roots.get(item.categoryId) ?? item.categoryId) : item.categoryId;
+    const categoryId =
+      item.categoryId && known && !known.has(item.categoryId) ? null : item.categoryId;
+    const key = categoryId && roots ? (roots.get(categoryId) ?? categoryId) : categoryId;
     totals.set(key, (totals.get(key) ?? 0) + item.amount);
     sum += item.amount;
   }

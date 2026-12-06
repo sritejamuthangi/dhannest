@@ -113,3 +113,58 @@ Deleting an expense or settlement is a soft delete with a 5-second Undo, and its
 transaction is removed too. Deleting a group also deletes its expenses, settlements and their
 linked transactions (all restored by Undo). Deleting a friend keeps their shared history; the UI
 warns first when there is an open balance.
+
+## Sharing a group with a link
+
+**Share group** on a group's page builds a snapshot of that group only and puts it in a link:
+
+```
+https://<site>/app/people#group=1.<payload>     payload = base64url(zlib(canonical JSON))
+```
+
+- **What travels:** the group (name, currency, icon, color, members), each member's display name
+  and avatar color, and the group's expenses and settlements, deletions included (tombstones).
+  Never accounts (`accountId` is always `null`, and a file that carries one is rejected), budgets,
+  other transactions, or anyone's phone number or email.
+- **Where it travels:** in the URL fragment. Browsers never send fragments to a server, and the
+  app removes it from the address bar as soon as it is read. The link has no language prefix, so
+  friends open it in their own language (offline too, through the launcher). Anyone who has the
+  link can read the group, so the sheet asks you to send it to members only. Nothing is created
+  until you tap **Create link**, and you choose the name other members see for you.
+- **Format:** `dhannest-group` version 1 (`src/core/domain/shared-group.ts`), validated with Zod.
+  Payloads up to 512 KiB, decoded JSON up to 8 MiB (checked while inflating, so a zip bomb can't
+  exhaust memory), 500 people, 10,000 expenses and 10,000 settlements. Newer formats or records
+  fail with `newerVersion`, anything malformed with `invalid`. QR codes are offered for links
+  short enough to scan reliably.
+
+Opening a link shows a preview first: members, number of expenses, totals and the last change.
+The first time, you choose **which member you are**; that record becomes one of your "self"
+records on this device. Nothing is uploaded.
+
+Importing (`sharing.importFile`) is one atomic unit of work:
+
+- People this device doesn't know are created without contact details; former members are created
+  as deleted, so they only label history. Local names are never overwritten, and current members
+  are always alive here.
+- Group info, expenses and settlements use record-level last-write-wins on `updatedAt`. At the same
+  instant the larger canonical content wins, so every device picks the same version in any order.
+  Deletions travel as tombstones. Importing the same link twice changes nothing.
+- Personal fields stay on this device: an expense paid from one of my accounts keeps that account
+  and its linked cash entry follows the new amounts.
+- A group that is new, or deleted on this device, is taken from the link as it is (deleting a
+  group and opening a link restores it with its history).
+- Records outside the group are never touched, even if a crafted file reuses their ids.
+
+A link is a snapshot: after changes, send a new one. Opening it merges both sides' changes, so
+members can also send links back.
+
+### "Me" inside a group
+
+A group shared with me knows me by the member id it already had (for the sender I was a friend).
+Inside a group, new expenses, splits and settlements always use **the group's own member record
+for me** (`groupSelfId`); the services map any other self id to it, and group members can't
+contain me twice. Other members therefore always see one person, and suggested payments still
+settle everyone. Outside groups the oldest self record (`primarySelf`) is used.
+
+Categories travel with expenses. A category that only exists on another member's device shows as
+uncategorized here (reports count it that way), and editing the expense keeps it.

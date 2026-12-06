@@ -13,6 +13,7 @@ import {
   type IsoDate,
   type SharedExpense,
 } from '@/core/domain';
+import { groupSelfId, withSingleSelf } from '@/core/services';
 import { useAppData } from '@/components/providers/app-data';
 import { Avatar } from '@/components/ui/display';
 import { Button } from '@/components/ui/button';
@@ -84,15 +85,21 @@ function SharedExpenseForm({
     expense ? toInputString(expense.totalAmount, expense.currency) : '',
   );
   const [notes, setNotes] = useState(expense?.notes ?? '');
+  // Inside a group I am the group's own member record (shared groups know me by that id).
+  const meId = (group ? groupSelfId(group, selfIds) : undefined) ?? self?.id;
   const [personIds, setPersonIds] = useState(() => {
     const ids = expense
       ? [...expense.payers, ...expense.splits, ...expense.splitInputs].map((row) => row.personId)
-      : [self?.id, ...participants, ...(group?.memberIds ?? [])];
-    return [...new Set(ids)].filter((id): id is string => Boolean(id && peopleById.has(id)));
+      : withSingleSelf(
+          [meId, ...participants, ...(group?.memberIds ?? [])].filter((id): id is string =>
+            Boolean(id),
+          ),
+          selfIds,
+          meId,
+        );
+    return [...new Set(ids)].filter((id) => peopleById.has(id));
   });
-  const [draft, setDraft] = useState(() =>
-    initialSplitDraft(self?.id ?? personIds[0] ?? '', expense),
-  );
+  const [draft, setDraft] = useState(() => initialSplitDraft(meId ?? personIds[0] ?? '', expense));
   const [accountId, setAccountId] = useState(() =>
     expense
       ? (expense.accountId ?? '')
@@ -110,7 +117,10 @@ function SharedExpenseForm({
     (payer) => selfIds.has(payer.personId) && payer.paidAmount > 0,
   );
   const participantOptions = [
-    ...people,
+    // One "you": the group's member record for me, plus any self id the expense already uses.
+    ...people.filter(
+      (person) => !selfIds.has(person.id) || person.id === meId || personIds.includes(person.id),
+    ),
     ...personIds.flatMap((id) => {
       const person = peopleById.get(id);
       return person?.deletedAt ? [person] : [];
@@ -240,6 +250,10 @@ function SharedExpenseForm({
                 onChange={(event) => setCategoryId(event.target.value || null)}
               >
                 <option value="">{common('none')}</option>
+                {categoryId && !categories.some((category) => category.id === categoryId) ? (
+                  // A category from another member's device: kept as-is when saving.
+                  <option value={categoryId}>{labels.category(categoryId)}</option>
+                ) : null}
                 {categories
                   .filter((category) => category.kind === 'expense' && !category.archived)
                   .map((category) => (

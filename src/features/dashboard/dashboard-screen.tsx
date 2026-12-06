@@ -46,7 +46,7 @@ export function DashboardScreen() {
   const tActivity = useTranslations('activity');
   const format = useFormat();
   const labels = useLabels();
-  const { settings, accounts, categories, selfIds, self } = useAppData();
+  const { settings, accounts, categories, categoriesById, selfIds, self } = useAppData();
   const openEntry = useUiStore((state) => state.openEntry);
   const data = useLiveQuery(async (svc) => {
     const [transactions, sharedExpenses, settlements, budgets, activity] = await Promise.all([
@@ -83,6 +83,7 @@ export function DashboardScreen() {
       to: monthEnd(thisMonth),
       categories,
       rollup: true,
+      knownCategoryIds: categoriesById,
     }).slice(0, 4);
     const shared = owedTotals(balancesWithSelf(selfIds, data.sharedExpenses, data.settlements));
     const recent = sortTransactions(data.transactions).slice(0, 5);
@@ -97,7 +98,7 @@ export function DashboardScreen() {
       recent,
       activity: data.activity,
     };
-  }, [data, accounts, categories, selfIds, primary, settings.reportsMode, today]);
+  }, [data, accounts, categories, categoriesById, selfIds, primary, settings.reportsMode, today]);
 
   const primaryTotal = view?.totals.get(primary) ?? 0;
   const otherTotals = view ? [...view.totals.entries()].filter(([code]) => code !== primary) : [];

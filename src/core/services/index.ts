@@ -23,6 +23,7 @@ import { createRecurringService } from './recurring';
 import { hasSampleData, loadSampleData, removeSampleData, type Translate } from './sample-data';
 import { createSettingsService } from './settings';
 import { createSharedExpenseService } from './shared-expenses';
+import { createSharingService } from './sharing';
 import { createDriveService, disabledDrivePort } from './drive';
 import { createTemplateService } from './templates';
 import { createTransactionService } from './transactions';
@@ -88,6 +89,8 @@ export function createAppServices(deps: AppServiceDeps) {
     recurring,
     people,
     sharedExpenses,
+    /** Opt-in group sharing: share links now, live Drive groups through a port. */
+    sharing: createSharingService(ctx, { sharedExpenses }),
     onboarding,
     // Compression and crypto stay out of the app shell and load only when requested.
     backup: {
@@ -145,6 +148,7 @@ export * from './reports';
 export * from './sample-data';
 export * from './settings';
 export * from './shared-expenses';
+export * from './sharing';
 export * from './splits';
 export * from './templates';
 export * from './transactions';

@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { Account, AppSettings, Category, Group, Person } from '@/core/domain';
-import { selfIdsOf } from '@/core/services';
+import { primarySelf, selfIdsOf } from '@/core/services';
 import { useLiveQuery } from '@/hooks/use-live-query';
 
 export interface AppData {
@@ -18,6 +18,7 @@ export interface AppData {
   peopleById: Map<string, Person>;
   groupsById: Map<string, Group>;
   selfIds: Set<string>;
+  /** The main "me" record (oldest). Inside a group use `groupSelfId(group, selfIds)` instead. */
   self: Person | undefined;
 }
 
@@ -60,7 +61,7 @@ export function AppDataProvider({
       peopleById: new Map(raw.people.map((row) => [row.id, row])),
       groupsById: new Map(raw.groups.map((row) => [row.id, row])),
       selfIds: selfIdsOf(raw.people),
-      self: people.find((person) => person.isSelf),
+      self: primarySelf(people),
     };
   }, [raw]);
 

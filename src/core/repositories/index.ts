@@ -57,11 +57,11 @@ export interface TransactionRepository extends EntityRepository<Transaction> {
 }
 
 export interface SharedExpenseRepository extends EntityRepository<SharedExpense> {
-  listByGroup(groupId: string): Promise<SharedExpense[]>;
+  listByGroup(groupId: string, options?: ListOptions): Promise<SharedExpense[]>;
 }
 
 export interface SettlementRepository extends EntityRepository<Settlement> {
-  listByGroup(groupId: string): Promise<Settlement[]>;
+  listByGroup(groupId: string, options?: ListOptions): Promise<Settlement[]>;
 }
 
 export interface SettingsRepository {

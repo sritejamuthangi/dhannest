@@ -106,6 +106,14 @@ pairwise debts allocated proportionally to creditors outside groups; inside a gr
 follow the group's greedy simplified debts so suggested payments settle everyone; balances per
 currency and per context (outside groups / each group). See `docs/SHARED_EXPENSES.md`.
 
+Group sharing lives in `src/core/services/sharing`: a portable, Zod-validated group file
+(`dhannest-group`, only that group's records, accounts and contacts stripped), merged with
+record-level last-write-wins in one unit of work. Share links carry it compressed in the URL
+fragment (never sent to a server; compression loads on demand). The app shell picks up
+`#group=` links on any page and previews them once onboarding is done; the guided tour waits
+(`src/features/sharing`). Inside a group, "me" is always the group's own member record
+(`groupSelfId`). See `docs/SHARED_EXPENSES.md`.
+
 ## Backup and sync
 
 - Zip backup (`fflate`) with `data.json` (schemaVersion, appVersion, SHA-256 checksum) and

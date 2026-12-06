@@ -61,7 +61,7 @@ export function ReportsScreen() {
   const format = useFormat();
   const labels = useLabels();
   const showError = useErrorToast();
-  const { settings, categories, selfIds } = useAppData();
+  const { settings, categories, categoriesById, selfIds } = useAppData();
   const data = useLiveQuery(async (svc) => {
     const [transactions, sharedExpenses] = await Promise.all([
       svc.repos.transactions.list(),
@@ -98,8 +98,9 @@ export function ReportsScreen() {
         to: monthEnd(month),
         categories,
         rollup: true,
+        knownCategoryIds: categoriesById,
       }),
-    [items, currency, month, categories],
+    [items, currency, month, categories, categoriesById],
   );
 
   const trend = useMemo(() => {

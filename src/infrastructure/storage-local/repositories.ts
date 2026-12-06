@@ -134,8 +134,9 @@ class DexieSharedExpenseRepository
   extends DexieEntityRepository<SharedExpense>
   implements SharedExpenseRepository
 {
-  async listByGroup(groupId: string): Promise<SharedExpense[]> {
-    return (await this.table.where('groupId').equals(groupId).toArray()).filter(alive);
+  async listByGroup(groupId: string, options?: ListOptions): Promise<SharedExpense[]> {
+    const rows = await this.table.where('groupId').equals(groupId).toArray();
+    return options?.includeDeleted ? rows : rows.filter(alive);
   }
 }
 
@@ -143,8 +144,9 @@ class DexieSettlementRepository
   extends DexieEntityRepository<Settlement>
   implements SettlementRepository
 {
-  async listByGroup(groupId: string): Promise<Settlement[]> {
-    return (await this.table.where('groupId').equals(groupId).toArray()).filter(alive);
+  async listByGroup(groupId: string, options?: ListOptions): Promise<Settlement[]> {
+    const rows = await this.table.where('groupId').equals(groupId).toArray();
+    return options?.includeDeleted ? rows : rows.filter(alive);
   }
 }
 

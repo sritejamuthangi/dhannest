@@ -14,7 +14,12 @@ import {
   type Settlement,
   type SharedExpense,
 } from '@/core/domain';
-import { balancesWithSelfByContext, NO_GROUP, type CurrencyBalances } from '@/core/services';
+import {
+  balancesWithSelfByContext,
+  groupSelfId,
+  NO_GROUP,
+  type CurrencyBalances,
+} from '@/core/services';
 import { useAppData } from '@/components/providers/app-data';
 import { Avatar, Skeleton } from '@/components/ui/display';
 import { Button } from '@/components/ui/button';
@@ -274,10 +279,14 @@ function SettleForm({
     }
     setBusy(true);
     try {
-      const me = self ?? (await services.people.ensureSelf());
+      const contextGroup = contextId ? groupsById.get(contextId) : undefined;
+      // Inside a group I am the group's own member record (shared groups know me by that id).
+      const meId =
+        (contextGroup ? groupSelfId(contextGroup, selfIds) : undefined) ??
+        (self ?? (await services.people.ensureSelf())).id;
       await services.sharedExpenses.createSettlement({
-        fromPersonId: direction === 'iPaid' ? me.id : memberId,
-        toPersonId: direction === 'iPaid' ? memberId : me.id,
+        fromPersonId: direction === 'iPaid' ? meId : memberId,
+        toPersonId: direction === 'iPaid' ? memberId : meId,
         amount,
         currency,
         date,

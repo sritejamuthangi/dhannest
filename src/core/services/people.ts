@@ -62,6 +62,58 @@ export function selfIdsOf(people: readonly Person[]): Set<string> {
   );
 }
 
+/**
+ * The main "me" record: the oldest alive self record. Joining a shared group can add another
+ * self record (the id the group uses for me); the oldest one stays the stable default.
+ */
+export function primarySelf(people: readonly Person[]): Person | undefined {
+  let best: Person | undefined;
+  for (const person of people) {
+    if (!person.isSelf || person.deletedAt) continue;
+    if (
+      !best ||
+      person.createdAt < best.createdAt ||
+      (person.createdAt === best.createdAt && person.id < best.id)
+    ) {
+      best = person;
+    }
+  }
+  return best;
+}
+
+/**
+ * The member that stands for me inside a group. Groups shared with me use the id the group
+ * already had for me, so everything I add there must use that id to stay one person for others.
+ */
+export function groupSelfId(
+  group: Pick<Group, 'memberIds'>,
+  selfIds: ReadonlySet<string>,
+): string | undefined {
+  return group.memberIds.find((id) => selfIds.has(id));
+}
+
+/**
+ * Replaces every self id with `meId` (or with the first self id in the list) and drops
+ * duplicates, so a list never contains me twice.
+ */
+export function withSingleSelf(
+  ids: readonly string[],
+  selfIds: ReadonlySet<string>,
+  meId?: string,
+): string[] {
+  let me = meId;
+  const out: string[] = [];
+  for (const id of ids) {
+    let mapped = id;
+    if (selfIds.has(id)) {
+      me ??= id;
+      mapped = me;
+    }
+    if (!out.includes(mapped)) out.push(mapped);
+  }
+  return out;
+}
+
 export function createPeopleService(ctx: ServiceContext) {
   const { repos, uow, clock, ids } = ctx;
 
@@ -88,15 +140,14 @@ export function createPeopleService(ctx: ServiceContext) {
   /** The primary "me" record, created on first use. */
   async function ensureSelf(name = ''): Promise<Person> {
     return uow.run(async () => {
-      const existing = (await repos.people.list()).filter((person) => person.isSelf);
-      const sorted = existing.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-      if (sorted[0]) {
-        if (name.trim() && !sorted[0].name) {
-          const renamed = { ...sorted[0], name: name.trim(), updatedAt: nowIso(ctx) };
+      const existing = primarySelf(await repos.people.list());
+      if (existing) {
+        if (name.trim() && !existing.name) {
+          const renamed = { ...existing, name: name.trim(), updatedAt: nowIso(ctx) };
           await repos.people.put(renamed);
           return renamed;
         }
-        return sorted[0];
+        return existing;
       }
       const id = ids.newId();
       const self = personSchema.parse({
@@ -202,7 +253,11 @@ export function createPeopleService(ctx: ServiceContext) {
       if (!current || current.deletedAt) throw new DomainError('notFound');
       if (patch.currency && !isCurrencyCode(patch.currency))
         throw new DomainError('invalidCurrency');
-      const memberIds = patch.memberIds ? [...new Set(patch.memberIds)] : current.memberIds;
+      const mine = await selfIds();
+      // Keep me as the member id the group already uses (shared groups know me by that id).
+      const memberIds = patch.memberIds
+        ? withSingleSelf(patch.memberIds, mine, groupSelfId(current, mine))
+        : current.memberIds;
       if (memberIds.length < 2) throw new DomainError('groupMemberRequired');
       const next = groupSchema.parse({
         ...current,
