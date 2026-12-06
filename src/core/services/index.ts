@@ -1,7 +1,9 @@
 import type {
   DriveBackupPort,
+  LiveGroupStore,
   LiveQueryPort,
   MaintenancePort,
+  SharedGroupPort,
   StoragePort,
   SyncAdapter,
   SyncStorePort,
@@ -23,7 +25,12 @@ import { createRecurringService } from './recurring';
 import { hasSampleData, loadSampleData, removeSampleData, type Translate } from './sample-data';
 import { createSettingsService } from './settings';
 import { createSharedExpenseService } from './shared-expenses';
-import { createSharingService } from './sharing';
+import {
+  createLiveGroupService,
+  createMemoryLiveGroupStore,
+  createSharingService,
+  disabledSharedGroupPort,
+} from './sharing';
 import { createDriveService, disabledDrivePort } from './drive';
 import { createTemplateService } from './templates';
 import { createTransactionService } from './transactions';
@@ -40,6 +47,10 @@ export interface AppServiceDeps extends ServiceContext {
   syncStore: SyncStorePort;
   /** Transport for opt-in multi-device sync; omitted = sync unavailable. */
   syncAdapter?: SyncAdapter;
+  /** Transport for live shared groups (Google Drive); omitted = live groups unavailable. */
+  sharedGroups?: SharedGroupPort;
+  /** Device-local live-group connections (never backed up or synced). */
+  liveGroups?: LiveGroupStore;
 }
 
 /** Wires all services around a storage-agnostic context. */
@@ -72,6 +83,12 @@ export function createAppServices(deps: AppServiceDeps) {
   const sharedExpenses = createSharedExpenseService(ctx, transactions);
   const sampleDeps = { accounts, transactions, people, sharedExpenses, budgets, recurring };
   const onboarding = createOnboardingService(ctx, { ...sampleDeps, settings, categories });
+  const sharing = createSharingService(ctx, { sharedExpenses });
+  const live = createLiveGroupService(ctx, {
+    port: deps.sharedGroups ?? disabledSharedGroupPort,
+    store: deps.liveGroups ?? createMemoryLiveGroupStore(),
+    sharing,
+  });
 
   return {
     ctx,
@@ -89,8 +106,8 @@ export function createAppServices(deps: AppServiceDeps) {
     recurring,
     people,
     sharedExpenses,
-    /** Opt-in group sharing: share links now, live Drive groups through a port. */
-    sharing: createSharingService(ctx, { sharedExpenses }),
+    /** Opt-in group sharing: share links, and live groups through the user's Google Drive. */
+    sharing: { ...sharing, live },
     onboarding,
     // Compression and crypto stay out of the app shell and load only when requested.
     backup: {

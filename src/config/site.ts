@@ -20,6 +20,13 @@ export interface SiteConfig {
   readonly github: string;
   /** Google OAuth client id for the Drive backup; empty when the deployment has none. */
   readonly googleClientId: string;
+  /**
+   * Google Picker keys for live shared groups (friends grant access to the group file with the
+   * Picker). Both empty = live groups are hidden; share links still work.
+   */
+  readonly googleApiKey: string;
+  /** Numeric Google Cloud project number used by the Picker. */
+  readonly googleAppId: string;
   /** Google Search Console verification token; empty string disables the meta tag. */
   readonly googleSiteVerification: string;
 }
@@ -31,6 +38,9 @@ export interface SiteEnv {
   NEXT_PUBLIC_GSC_VERIFICATION?: string | undefined;
   /** Google OAuth 2.0 Web client ID for the Drive backup (empty disables Drive features). */
   NEXT_PUBLIC_GOOGLE_CLIENT_ID?: string | undefined;
+  /** Google Picker API key and Cloud project number (live shared groups). */
+  NEXT_PUBLIC_GOOGLE_API_KEY?: string | undefined;
+  NEXT_PUBLIC_GOOGLE_APP_ID?: string | undefined;
 }
 
 export const DEFAULT_SITE_URL = 'https://dhannest.sritejam.com';
@@ -58,6 +68,8 @@ export function createSiteConfig(env: SiteEnv): SiteConfig {
     linkedin: stripTrailingSlashes(nonEmpty(env.NEXT_PUBLIC_LINKEDIN_URL) ?? DEFAULT_LINKEDIN_URL),
     github: stripTrailingSlashes(nonEmpty(env.NEXT_PUBLIC_GITHUB_URL) ?? DEFAULT_GITHUB_URL),
     googleClientId: nonEmpty(env.NEXT_PUBLIC_GOOGLE_CLIENT_ID) ?? DEFAULT_GOOGLE_CLIENT_ID,
+    googleApiKey: nonEmpty(env.NEXT_PUBLIC_GOOGLE_API_KEY) ?? '',
+    googleAppId: nonEmpty(env.NEXT_PUBLIC_GOOGLE_APP_ID) ?? '',
     googleSiteVerification: nonEmpty(env.NEXT_PUBLIC_GSC_VERIFICATION) ?? '',
   };
 }
@@ -68,6 +80,8 @@ export const SITE: SiteConfig = createSiteConfig({
   NEXT_PUBLIC_GITHUB_URL: process.env.NEXT_PUBLIC_GITHUB_URL,
   NEXT_PUBLIC_GSC_VERIFICATION: process.env.NEXT_PUBLIC_GSC_VERIFICATION,
   NEXT_PUBLIC_GOOGLE_CLIENT_ID: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
+  NEXT_PUBLIC_GOOGLE_API_KEY: process.env.NEXT_PUBLIC_GOOGLE_API_KEY,
+  NEXT_PUBLIC_GOOGLE_APP_ID: process.env.NEXT_PUBLIC_GOOGLE_APP_ID,
 });
 
 /**

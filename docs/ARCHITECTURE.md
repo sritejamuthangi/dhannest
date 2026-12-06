@@ -114,6 +114,10 @@ fragment (never sent to a server; compression loads on demand). The app shell pi
 (`src/features/sharing`). Inside a group, "me" is always the group's own member record
 (`groupSelfId`). See `docs/SHARED_EXPENSES.md`.
 
+Live groups add a `SharedGroupPort` transport (Google Drive, `drive.file`) with a pull → merge →
+push sync over one JSON file per group; the UI lives in `src/features/sharing` (`useLiveGroup`,
+`LiveGroupBar`, the **Live** tab of **Share group**).
+
 ## Backup and sync
 
 - Zip backup (`fflate`) with `data.json` (schemaVersion, appVersion, SHA-256 checksum) and

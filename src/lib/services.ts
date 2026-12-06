@@ -8,6 +8,7 @@ import { createAppServices, type AppServices } from '@/core/services';
 import { createLocalAdapters } from '@/infrastructure/storage-local';
 import {
   createDriveBackupAdapter,
+  createDriveSharedGroupAdapter,
   createDriveSyncAdapter,
   GoogleDriveClient,
 } from '@/infrastructure/google-drive';
@@ -21,7 +22,7 @@ export function getServices(): AppServices {
   }
   if (!instance) {
     const adapters = createLocalAdapters();
-    // One client = one in-memory Google token shared by backup and sync.
+    // One client = one in-memory Google token shared by backup, sync and shared groups.
     const google = new GoogleDriveClient({ clientId: SITE.googleClientId });
     instance = createAppServices({
       repos: adapters.repos,
@@ -35,6 +36,11 @@ export function getServices(): AppServices {
       syncStore: adapters.syncStore,
       syncAdapter: createDriveSyncAdapter(google),
       activity: adapters.activity,
+      sharedGroups: createDriveSharedGroupAdapter(google, {
+        apiKey: SITE.googleApiKey,
+        appId: SITE.googleAppId,
+      }),
+      liveGroups: adapters.liveGroups,
     });
   }
   return instance;

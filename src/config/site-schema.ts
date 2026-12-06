@@ -36,6 +36,12 @@ export const siteConfigSchema = z.object({
     .string()
     .regex(/^[\w-]*$/, 'NEXT_PUBLIC_GSC_VERIFICATION may only contain letters, digits, _ and -'),
   googleClientId: z.string().optional(),
+  googleApiKey: z
+    .string()
+    .regex(/^[\w-]*$/, 'NEXT_PUBLIC_GOOGLE_API_KEY may only contain letters, digits, _ and -'),
+  googleAppId: z
+    .string()
+    .regex(/^\d*$/, 'NEXT_PUBLIC_GOOGLE_APP_ID must be the numeric Google Cloud project number'),
 });
 
 export type SiteValidationResult = { ok: true } | { ok: false; message: string };

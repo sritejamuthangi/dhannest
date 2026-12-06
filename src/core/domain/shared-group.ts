@@ -112,27 +112,33 @@ export const sharedGroupFileSchema = z
   });
 export type SharedGroupFile = z.infer<typeof sharedGroupFileSchema>;
 
-export type SharedGroupErrorCode =
+export const SHARED_GROUP_ERROR_CODES = [
   /** No Google client id (or Picker keys) for this deployment. */
-  | 'notConfigured'
+  'notConfigured',
   /** A Google sign-in is needed (tokens live in memory only). */
-  | 'signedOut'
-  | 'popupBlocked'
-  | 'offline'
-  | 'denied'
-  | 'notFound'
-  | 'quota'
-  | 'rateLimit'
+  'signedOut',
+  'popupBlocked',
+  'offline',
+  'denied',
+  'notFound',
+  'quota',
+  'rateLimit',
   /** The link or file is malformed or fails validation. */
-  | 'invalid'
+  'invalid',
   /** Made by a newer app version; update first. */
-  | 'newerVersion'
-  | 'tooLarge'
+  'newerVersion',
+  'tooLarge',
   /** The chosen "this is me" member is not part of the group. */
-  | 'invalidMember'
+  'invalidMember',
   /** Others need a name for you before the group can be shared. */
-  | 'selfNameRequired'
-  | 'generic';
+  'selfNameRequired',
+  'generic',
+] as const;
+export type SharedGroupErrorCode = (typeof SHARED_GROUP_ERROR_CODES)[number];
+
+export function isSharedGroupErrorCode(value: unknown): value is SharedGroupErrorCode {
+  return (SHARED_GROUP_ERROR_CODES as readonly unknown[]).includes(value);
+}
 
 /** Stable codes only; messages never contain names, amounts or file ids. */
 export class SharedGroupError extends Error {

@@ -44,6 +44,7 @@ import { useRouter } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import { useUiStore } from '@/lib/stores/ui';
 import { ShareGroupSheet } from '@/features/sharing/share-group-sheet';
+import { LiveGroupBar } from '@/features/sharing/live-group-bar';
 import { ExpensePaidSummary } from './expense-paid-summary';
 import { AmountList } from './amount-list';
 import { GroupSheet } from './group-sheet';
@@ -240,6 +241,8 @@ function GroupDetailView({ group }: { group: Group }) {
           </>
         }
       />
+
+      <LiveGroupBar group={group} />
 
       {view === undefined ? (
         <div className="grid grid-cols-1 gap-3">

@@ -55,6 +55,11 @@ export interface SharedGroupImportOptions {
   selfMemberId?: string | null;
   /** Marks the group as live-shared (Drive) on this device. */
   live?: boolean;
+  /**
+   * Background syncs of a group I already have pass `false`: they keep merging even if another
+   * member removed me from the group. Imports and joins always need to know who I am.
+   */
+  requireSelf?: boolean;
 }
 
 const identity = (info: SharedGroupInfo) => info;
@@ -127,7 +132,10 @@ export function createSharingService(
       const at = nowIso(ctx);
       const people = await repos.people.list({ includeDeleted: true });
       const me = groupSelfId(info, selfIdsOf(people)) ?? options.selfMemberId ?? null;
-      if (!me || !info.memberIds.includes(me)) throw new SharedGroupError('invalidMember');
+      const knownMember = me !== null && info.memberIds.includes(me);
+      if (!knownMember && (options.requireSelf !== false || options.selfMemberId)) {
+        throw new SharedGroupError('invalidMember');
+      }
 
       const local = await repos.groups.get(info.id);
       const state = localState(local);

@@ -17,6 +17,12 @@ export interface EntryPreset {
   repeatLast?: boolean;
 }
 
+/** A link that arrived in the URL fragment: a group snapshot or a live-group invite. */
+export interface SharedLinkTarget {
+  kind: 'snapshot' | 'invite';
+  payload: string;
+}
+
 export interface SharedRecordTarget {
   kind: 'expense' | 'settlement';
   id: string;
@@ -35,9 +41,9 @@ interface UiState {
   closeSharedRecord: () => void;
   paletteOpen: boolean;
   setPaletteOpen: (open: boolean) => void;
-  /** A shared-group link payload waiting to be previewed (memory only, never persisted). */
-  sharedLink: string | null;
-  openSharedLink: (payload: string) => void;
+  /** A shared-group link waiting to be previewed (memory only, never persisted). */
+  sharedLink: SharedLinkTarget | null;
+  openSharedLink: (link: SharedLinkTarget) => void;
   closeSharedLink: () => void;
   /** Guided tour (device-local; remembered in localStorage). */
   tourOpen: boolean;

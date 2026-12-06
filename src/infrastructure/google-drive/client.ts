@@ -12,6 +12,8 @@
 import { DriveError, type DriveErrorCode } from '@/core/repositories';
 
 export const GIS_SCRIPT_SRC = 'https://accounts.google.com/gsi/client';
+/** Google API loader that provides the Picker (live shared groups only). */
+export const GAPI_SCRIPT_SRC = 'https://apis.google.com/js/api.js';
 export const DRIVE_SCOPES = {
   appData: 'https://www.googleapis.com/auth/drive.appdata',
   file: 'https://www.googleapis.com/auth/drive.file',
@@ -20,8 +22,9 @@ export type DriveScope = keyof typeof DRIVE_SCOPES;
 
 const API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3';
-const FILE_FIELDS = 'id,name,size,modifiedTime,appProperties';
+const FILE_FIELDS = 'id,name,size,modifiedTime,appProperties,ownedByMe';
 const EXPIRY_MARGIN_MS = 60_000;
+const PICKER_LOAD_TIMEOUT_MS = 20_000;
 
 interface TokenResponse {
   access_token?: string;
@@ -45,9 +48,47 @@ interface OAuth2Api {
   revoke(token: string, done?: () => void): void;
 }
 
+/** The few Google Picker members DhanNest uses (https://developers.google.com/drive/picker). */
+interface PickerDocsView {
+  setMode(mode: unknown): PickerDocsView;
+  setMimeTypes(mimeTypes: string): PickerDocsView;
+  setIncludeFolders(include: boolean): PickerDocsView;
+  setFileIds(fileIds: string): PickerDocsView;
+}
+
+interface PickerBuilder {
+  addView(view: PickerDocsView): PickerBuilder;
+  setOAuthToken(token: string): PickerBuilder;
+  setDeveloperKey(key: string): PickerBuilder;
+  setAppId(appId: string): PickerBuilder;
+  setLocale(locale: string): PickerBuilder;
+  setCallback(callback: (data: Record<string, unknown>) => void): PickerBuilder;
+  enableFeature(feature: unknown): PickerBuilder;
+  build(): { setVisible(visible: boolean): void };
+}
+
+interface PickerApi {
+  PickerBuilder: new () => PickerBuilder;
+  DocsView: new (viewId?: unknown) => PickerDocsView;
+  ViewId: { DOCS: unknown };
+  DocsViewMode: { LIST: unknown };
+  Feature: { NAV_HIDDEN: unknown };
+  Action: { PICKED: unknown; CANCEL: unknown };
+  Response: { ACTION: string; DOCUMENTS: string };
+  Document: { ID: string };
+}
+
+interface GapiLoader {
+  load(
+    api: string,
+    options: { callback: () => void; onerror: () => void; timeout: number; ontimeout: () => void },
+  ): void;
+}
+
 declare global {
   interface Window {
-    google?: { accounts?: { oauth2?: OAuth2Api } };
+    google?: { accounts?: { oauth2?: OAuth2Api }; picker?: PickerApi };
+    gapi?: GapiLoader;
   }
 }
 
@@ -58,6 +99,8 @@ export interface DriveFile {
   size: number;
   modifiedTime: string;
   appProperties: Record<string, string>;
+  /** The signed-in account owns the file. */
+  ownedByMe: boolean;
 }
 
 export interface GoogleDriveClientOptions {
@@ -66,6 +109,8 @@ export interface GoogleDriveClientOptions {
   now?: () => number;
   /** Loads the Google Identity Services script (overridable in tests). */
   loadScript?: () => Promise<void>;
+  /** Loads Google's API loader for the Picker (overridable in tests). */
+  loadPickerScript?: () => Promise<void>;
 }
 
 interface AccessToken {
@@ -80,6 +125,7 @@ interface RawFile {
   size?: unknown;
   modifiedTime?: unknown;
   appProperties?: unknown;
+  ownedByMe?: unknown;
 }
 
 function toDriveFile(raw: RawFile): DriveFile {
@@ -97,6 +143,7 @@ function toDriveFile(raw: RawFile): DriveFile {
     size: Number.isFinite(size) && size >= 0 ? size : 0,
     modifiedTime: typeof raw.modifiedTime === 'string' ? raw.modifiedTime : '',
     appProperties: props,
+    ownedByMe: raw.ownedByMe !== false,
   };
 }
 
@@ -122,18 +169,14 @@ export async function driveErrorCode(response: Response): Promise<DriveErrorCode
   return 'generic';
 }
 
-function domScriptLoader(): Promise<void> {
+function appendScript(src: string): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     if (typeof document === 'undefined') {
       reject(new DriveError('offline'));
       return;
     }
-    if (window.google?.accounts?.oauth2) {
-      resolve();
-      return;
-    }
     const script = document.createElement('script');
-    script.src = GIS_SCRIPT_SRC;
+    script.src = src;
     script.async = true;
     script.addEventListener('load', () => resolve());
     // A blocked or failed script load usually means no network (or an extension blocking Google).
@@ -142,19 +185,32 @@ function domScriptLoader(): Promise<void> {
   });
 }
 
+function domScriptLoader(): Promise<void> {
+  if (typeof window !== 'undefined' && window.google?.accounts?.oauth2) return Promise.resolve();
+  return appendScript(GIS_SCRIPT_SRC);
+}
+
+function domPickerScriptLoader(): Promise<void> {
+  if (typeof window !== 'undefined' && window.gapi) return Promise.resolve();
+  return appendScript(GAPI_SCRIPT_SRC);
+}
+
 export class GoogleDriveClient {
   private readonly clientId: string;
   private readonly fetchImpl: typeof fetch;
   private readonly now: () => number;
   private readonly loadScriptImpl: () => Promise<void>;
+  private readonly loadPickerScriptImpl: () => Promise<void>;
   private token: AccessToken | null = null;
   private scriptPromise: Promise<void> | null = null;
+  private pickerPromise: Promise<PickerApi> | null = null;
 
   constructor(options: GoogleDriveClientOptions) {
     this.clientId = options.clientId.trim();
     this.fetchImpl = options.fetchImpl ?? ((input, init) => fetch(input, init));
     this.now = options.now ?? Date.now;
     this.loadScriptImpl = options.loadScript ?? domScriptLoader;
+    this.loadPickerScriptImpl = options.loadPickerScript ?? domPickerScriptLoader;
   }
 
   isConfigured(): boolean {
@@ -317,14 +373,87 @@ export class GoogleDriveClient {
   /** Shares a file with a Google account (Drive sends the notification email). */
   async createPermission(
     fileId: string,
-    grant: { emailAddress: string; role: 'writer' | 'reader' },
+    grant: { emailAddress: string; role: 'writer' | 'reader'; emailMessage?: string },
     scope: DriveScope,
   ): Promise<void> {
-    await this.request(scope, `${API}/files/${encodeURIComponent(fileId)}/permissions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: 'user', role: grant.role, emailAddress: grant.emailAddress }),
+    const query = new URLSearchParams({ sendNotificationEmail: 'true' });
+    if (grant.emailMessage) query.set('emailMessage', grant.emailMessage);
+    await this.request(
+      scope,
+      `${API}/files/${encodeURIComponent(fileId)}/permissions?${query.toString()}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'user', role: grant.role, emailAddress: grant.emailAddress }),
+      },
+    );
+  }
+
+  /**
+   * Opens the Google Picker showing one file. Picking it grants this app (`drive.file`) access
+   * to the file for the signed-in user. Resolves with the picked id, or null when closed.
+   */
+  async pickFile(params: {
+    fileId: string;
+    apiKey: string;
+    appId: string;
+    locale: string;
+  }): Promise<string | null> {
+    const token = this.accessToken('file');
+    const picker = await this.loadPicker();
+    return new Promise<string | null>((resolve) => {
+      const view = new picker.DocsView(picker.ViewId.DOCS)
+        .setMode(picker.DocsViewMode.LIST)
+        .setIncludeFolders(false)
+        .setMimeTypes('application/json')
+        .setFileIds(params.fileId);
+      new picker.PickerBuilder()
+        .addView(view)
+        .enableFeature(picker.Feature.NAV_HIDDEN)
+        .setOAuthToken(token)
+        .setDeveloperKey(params.apiKey)
+        .setAppId(params.appId)
+        .setLocale(params.locale)
+        .setCallback((data) => {
+          const action = data[picker.Response.ACTION];
+          if (action === picker.Action.PICKED) {
+            const documents = data[picker.Response.DOCUMENTS];
+            const first: unknown = Array.isArray(documents) ? documents[0] : undefined;
+            const id =
+              first && typeof first === 'object'
+                ? (first as Record<string, unknown>)[picker.Document.ID]
+                : undefined;
+            resolve(typeof id === 'string' && id ? id : null);
+          } else if (action === picker.Action.CANCEL) {
+            resolve(null);
+          }
+        })
+        .build()
+        .setVisible(true);
     });
+  }
+
+  private loadPicker(): Promise<PickerApi> {
+    this.pickerPromise ??= (async () => {
+      await this.loadPickerScriptImpl();
+      const gapi = typeof window === 'undefined' ? undefined : window.gapi;
+      if (!gapi) throw new DriveError('offline');
+      await new Promise<void>((resolve, reject) => {
+        gapi.load('picker', {
+          callback: resolve,
+          onerror: () => reject(new DriveError('offline')),
+          timeout: PICKER_LOAD_TIMEOUT_MS,
+          ontimeout: () => reject(new DriveError('offline')),
+        });
+      });
+      const picker = window.google?.picker;
+      if (!picker) throw new DriveError('offline');
+      return picker;
+    })().catch((error: unknown) => {
+      this.pickerPromise = null;
+      throw error;
+    });
+    return this.pickerPromise;
   }
 
   /** Removes every non-owner permission (stop sharing). */

@@ -158,6 +158,20 @@ Importing (`sharing.importFile`) is one atomic unit of work:
 A link is a snapshot: after changes, send a new one. Opening it merges both sides' changes, so
 members can also send links back.
 
+## Live groups (Google Drive)
+
+**Share group** can also run live: the group travels as one JSON file in the owner's Google Drive
+(`drive.file` scope), and every device keeps syncing it by pull → merge → push (read → merge → write
+back only if changed). Sync runs are serialised per group; a missing file ends the connection and the
+local copy is kept.
+
+Members get access through an email invite (which emails them an invite link plus a QR code) or by
+picking the file in the Google Picker; the pick is what lets the app open a file someone else owns.
+Inside a group, "me" is still the group's own member record, so joining still asks who you are.
+
+If the owner stops sharing, members keep their copy and stop syncing; the group page shows the last
+error until they reconnect.
+
 ### "Me" inside a group
 
 A group shared with me knows me by the member id it already had (for the sender I was a friend).

@@ -1186,7 +1186,6 @@
     "inviteLink": "न्योता लिंक",
     "inviteLinkHint": "यह लिंक या QR कोड शेयर करें। उन्हें फ़ाइल का ऐक्सेस भी चाहिए (ऊपर उनका ईमेल आमंत्रित करें)।",
     "joinTitle": "साझा ग्रुप में शामिल हों",
-    "joinBody": "{name} ने आपको एक DhanNest ग्रुप में बुलाया है। ग्रुप के ख़र्च देखने के लिए Google से साइन इन करें।",
     "joinConsent": "ग्रुप के ख़र्च इस डिवाइस पर रखे जाएँगे और मालिक की Google Drive फ़ाइल के ज़रिए सिंक होंगे।",
     "join": "ग्रुप में शामिल हों",
     "joined": "आप “{name}” में शामिल हो गए",
@@ -1219,7 +1218,21 @@
       "quota": "आपकी Google Drive स्टोरेज भर गई है।",
       "rateLimit": "Google अभी व्यस्त है। एक मिनट बाद फिर कोशिश करें।",
       "generic": "कुछ गड़बड़ हो गई। कृपया फिर कोशिश करें।"
-    }
+    },
+    "syncDone": "Synced",
+    "noLongerShared": "“{name}” is no longer shared",
+    "connectDeviceMissing": "Couldn't find this group on Google Drive",
+    "syncing": "Syncing…",
+    "retry": "Retry",
+    "live": "Live",
+    "tabLink": "लिंक",
+    "liveStatus": "Live · synced {time}",
+    "pickCancelled": "The picker was closed",
+    "joinBodyAnonymous": "{group} shared a DhanNest group with you. Sign in with Google to see its expenses.",
+    "joinBody": "{name} ने आपको “{group}” में बुलाया है। ग्रुप के ख़र्च देखने के लिए Google से साइन इन करें।",
+    "opening": "Opening Google…",
+    "continueWithGoogle": "Continue with Google",
+    "pickHint": "Google will ask you to pick the group's file — that grants DhanNest access to it."
   },
   "danger": {
     "title": "ख़तरनाक क्षेत्र",

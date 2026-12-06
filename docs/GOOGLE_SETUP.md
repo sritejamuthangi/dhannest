@@ -79,7 +79,8 @@ Shared groups use the Google Picker to let friends grant access to a shared grou
 - `NEXT_PUBLIC_GOOGLE_API_KEY` — an API key restricted to the Picker API.
 - `NEXT_PUBLIC_GOOGLE_APP_ID` — your Google Cloud project number.
 
-These are optional; shared groups are not yet implemented.
+These are optional; live groups are implemented (the **Live** tab in **Share group** uses the
+Picker; share links keep working without them).
 
 ## Revoking access
 

@@ -136,4 +136,5 @@ export interface MaintenancePort {
 
 export * from './activity';
 export * from './drive';
+export * from './shared-groups';
 export * from './sync';

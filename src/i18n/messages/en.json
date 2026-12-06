@@ -1186,7 +1186,6 @@
     "inviteLink": "Invite link",
     "inviteLinkHint": "Share this link or QR code. They also need access to the file (invite their email above).",
     "joinTitle": "Join a shared group",
-    "joinBody": "{name} invited you to a DhanNest group. Sign in with Google to see the group's expenses.",
     "joinConsent": "The group's expenses will be stored on this device and synced through the owner's Google Drive file.",
     "join": "Join group",
     "joined": "You joined “{name}”",
@@ -1219,7 +1218,21 @@
       "quota": "Your Google Drive storage is full.",
       "rateLimit": "Google is busy right now. Try again in a minute.",
       "generic": "Something went wrong. Please try again."
-    }
+    },
+    "syncDone": "Synced",
+    "noLongerShared": "“{name}” is no longer shared",
+    "connectDeviceMissing": "Couldn't find this group on Google Drive",
+    "syncing": "Syncing…",
+    "retry": "Retry",
+    "live": "Live",
+    "tabLink": "Link",
+    "liveStatus": "Live · synced {time}",
+    "pickCancelled": "The picker was closed",
+    "joinBodyAnonymous": "{group} shared a DhanNest group with you. Sign in with Google to see its expenses.",
+    "joinBody": "{name} invited you to “{group}”. Sign in with Google to see its expenses.",
+    "opening": "Opening Google…",
+    "continueWithGoogle": "Continue with Google",
+    "pickHint": "Google will ask you to pick the group's file — that grants DhanNest access to it."
   },
   "danger": {
     "title": "Danger zone",

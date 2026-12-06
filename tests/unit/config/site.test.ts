@@ -51,6 +51,26 @@ describe('site config', () => {
     );
     expect(result.ok).toBe(false);
   });
+
+  it('reads the optional Google Picker keys for live shared groups', () => {
+    const site = createSiteConfig({
+      NEXT_PUBLIC_GOOGLE_API_KEY: ' AIzaSy-example_key ',
+      NEXT_PUBLIC_GOOGLE_APP_ID: '551216617776',
+    });
+    expect(site.googleApiKey).toBe('AIzaSy-example_key');
+    expect(site.googleAppId).toBe('551216617776');
+    expect(validateSiteConfig(site)).toEqual({ ok: true });
+    expect(createSiteConfig({}).googleApiKey).toBe('');
+
+    const bad = validateSiteConfig(
+      createSiteConfig({ NEXT_PUBLIC_GOOGLE_API_KEY: 'a key', NEXT_PUBLIC_GOOGLE_APP_ID: 'app' }),
+    );
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) {
+      expect(bad.message).toContain('NEXT_PUBLIC_GOOGLE_API_KEY');
+      expect(bad.message).toContain('NEXT_PUBLIC_GOOGLE_APP_ID');
+    }
+  });
 });
 
 describe('absoluteUrl', () => {

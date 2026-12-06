@@ -9,14 +9,17 @@ import { readShareHash } from './share-link';
 const ImportGroupSheet = dynamic(() =>
   import('./import-group-sheet').then((mod) => mod.ImportGroupSheet),
 );
+const JoinGroupSheet = dynamic(() =>
+  import('./join-group-sheet').then((mod) => mod.JoinGroupSheet),
+);
 
 /**
- * Picks up `#group=…` share links on any app page. The payload leaves the address bar (and the
- * history entry) at once because it holds group data, and stays in memory until the preview
- * closes. It waits for onboarding and the guided tour, which defers itself while a link waits.
+ * Picks up `#group=…` share links and `#join=…` invites on any app page. The fragment leaves the
+ * address bar (and the history entry) at once because it can hold group data, and stays in memory
+ * until the sheet closes. It waits for onboarding; the guided tour waits for it.
  */
 export function SharedLinkOverlay() {
-  const payload = useUiStore((state) => state.sharedLink);
+  const link = useUiStore((state) => state.sharedLink);
   const openSharedLink = useUiStore((state) => state.openSharedLink);
   const close = useUiStore((state) => state.closeSharedLink);
   const tourOpen = useUiStore((state) => state.tourOpen);
@@ -38,6 +41,10 @@ export function SharedLinkOverlay() {
     return () => window.removeEventListener('hashchange', pickUp);
   }, [openSharedLink]);
 
-  if (!payload || !settings.onboardingCompleted || tourOpen) return null;
-  return <ImportGroupSheet key={payload} payload={payload} onClose={close} />;
+  if (!link || !settings.onboardingCompleted || tourOpen) return null;
+  return link.kind === 'invite' ? (
+    <JoinGroupSheet key={link.payload} token={link.payload} onClose={close} />
+  ) : (
+    <ImportGroupSheet key={link.payload} payload={link.payload} onClose={close} />
+  );
 }

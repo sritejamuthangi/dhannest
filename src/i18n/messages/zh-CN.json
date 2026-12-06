@@ -1186,7 +1186,6 @@
     "inviteLink": "邀请链接",
     "inviteLinkHint": "分享此链接或二维码。他们还需要访问该文件（在上面邀请其邮箱）。",
     "joinTitle": "加入共享群组",
-    "joinBody": "{name} 邀请你加入 DhanNest 群组。用 Google 登录查看群组开支。",
     "joinConsent": "群组开支将存储在此设备，并通过所有者的 Google Drive 文件同步。",
     "join": "加入群组",
     "joined": "你已加入「{name}」",
@@ -1219,7 +1218,21 @@
       "quota": "你的 Google Drive 存储空间已满。",
       "rateLimit": "Google 当前繁忙。请一分钟后再试。",
       "generic": "出了点问题。请重试。"
-    }
+    },
+    "syncDone": "Synced",
+    "noLongerShared": "“{name}” is no longer shared",
+    "connectDeviceMissing": "Couldn't find this group on Google Drive",
+    "syncing": "Syncing…",
+    "retry": "Retry",
+    "live": "Live",
+    "tabLink": "链接",
+    "liveStatus": "Live · synced {time}",
+    "pickCancelled": "The picker was closed",
+    "joinBodyAnonymous": "{group} shared a DhanNest group with you. Sign in with Google to see its expenses.",
+    "joinBody": "{name} 邀请你加入 Dhanest 群组“{group}”。用 Google 登录查看群组开支。",
+    "opening": "Opening Google…",
+    "continueWithGoogle": "Continue with Google",
+    "pickHint": "Google will ask you to pick the group's file — that grants DhanNest access to it."
   },
   "danger": {
     "title": "危险区",
