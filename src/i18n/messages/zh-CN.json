@@ -1214,6 +1214,44 @@
     "linkedin": "LinkedIn",
     "privacy": "隐私政策"
   },
+  "reminders": {
+    "sectionTitle": "提醒",
+    "title": "每日提醒",
+    "hint": "每天三次温和提醒，帮你记录支出。仅限本设备。",
+    "morning": "早上",
+    "afternoon": "下午",
+    "night": "晚上",
+    "notifications": "通知",
+    "notificationsOn": "已允许在此设备上通知",
+    "notificationsOff": "尚未允许",
+    "notificationsBlocked": "已在浏览器设置中屏蔽。应用内提醒仍然可用。",
+    "notificationsUnsupported": "此浏览器不支持通知。应用内提醒仍然可用。",
+    "allowNotifications": "允许通知",
+    "test": "发送测试",
+    "testTitle": "DhanNest 提醒",
+    "testBody": "提醒长这样。点“添加交易”记录一笔。",
+    "calendar": "应用关闭时的闹钟",
+    "calendarHint": "下载包含三个每日闹钟的日历文件。在 iPhone 上，这是 DhanNest 关闭时获得提醒的唯一方式。",
+    "calendarButton": "添加到日历",
+    "calendarName": "DhanNest 提醒",
+    "calendarDownloaded": "日历文件已下载",
+    "privacyHint": "提醒只设在本设备上。提醒中绝不会包含金额或其他财务信息。",
+    "addTransaction": "添加交易",
+    "slots": {
+      "morning": {
+        "title": "早上好",
+        "body": "花一点时间记录昨天的支出？"
+      },
+      "afternoon": {
+        "title": "下午检查",
+        "body": "趁还记得，记录今天的支出。"
+      },
+      "night": {
+        "title": "晚间收尾",
+        "body": "结束这一天：补上遗漏的记录。"
+      }
+    }
+  },
   "pwa": {
     "install": "安装应用",
     "installTitle": "安装 DhanNest",

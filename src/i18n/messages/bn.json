@@ -1214,6 +1214,44 @@
     "linkedin": "LinkedIn",
     "privacy": "Privacy policy"
   },
+  "reminders": {
+    "sectionTitle": "Reminders",
+    "title": "Daily reminders",
+    "hint": "Three gentle nudges a day to log spending. On this device only.",
+    "morning": "Morning",
+    "afternoon": "Afternoon",
+    "night": "Night",
+    "notifications": "Notifications",
+    "notificationsOn": "Allowed on this device",
+    "notificationsOff": "Not allowed yet",
+    "notificationsBlocked": "Blocked in your browser settings. In-app reminders still work.",
+    "notificationsUnsupported": "This browser doesn't support notifications. In-app reminders still work.",
+    "allowNotifications": "Allow notifications",
+    "test": "Send a test",
+    "testTitle": "DhanNest reminder",
+    "testBody": "This is how a reminder looks. Tap Add transaction to log something.",
+    "calendar": "Alarms when the app is closed",
+    "calendarHint": "Download a calendar file with three daily alarms. On iPhone this is the only way to get reminders while DhanNest is closed.",
+    "calendarButton": "Add to calendar",
+    "calendarName": "DhanNest reminders",
+    "calendarDownloaded": "Calendar file downloaded",
+    "privacyHint": "Reminders are set on this device only. They never include amounts or other financial details.",
+    "addTransaction": "Add transaction",
+    "slots": {
+      "morning": {
+        "title": "Good morning",
+        "body": "A quick moment to log yesterday's spending?"
+      },
+      "afternoon": {
+        "title": "Afternoon check-in",
+        "body": "Log today's expenses while they're fresh."
+      },
+      "night": {
+        "title": "Nightly wrap-up",
+        "body": "Close the day: add anything you missed."
+      }
+    }
+  },
   "pwa": {
     "install": "Install app",
     "installTitle": "Install DhanNest",

@@ -8,6 +8,7 @@ import { FeedbackButton } from '@/features/feedback/feedback-button';
 import { FastEntrySheet } from '@/features/entry/fast-entry-sheet';
 import { OnboardingOverlay } from '@/features/onboarding/onboarding-overlay';
 import { SharedRecordOverlay } from '@/features/people/shared-record-overlay';
+import { ReminderRunner } from '@/features/reminders/reminder-runner';
 import { GuidedTour, TourGate } from '@/features/tour/guided-tour';
 import { useHotkeys } from '@/hooks/use-hotkeys';
 import { useServices } from '@/hooks/use-live-query';
@@ -136,6 +137,7 @@ function ShellChrome({ children }: { children: ReactNode }) {
       <OnboardingGate />
       <GuidedTour />
       <TourGate />
+      <ReminderRunner />
       <PreferenceSync />
       <StoragePersistence />
     </div>

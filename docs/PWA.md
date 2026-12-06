@@ -44,6 +44,23 @@ Settings shows offline readiness, persistent-storage status, origin usage and li
 count. Persistence is requested on the first app visit and can be requested again from
 Settings. A browser may decline; export backups remain important even with persistence.
 
+## Reminders
+
+Reminders are opt-in and completely local (Settings → Reminders). Three daily slots (morning,
+afternoon, night) are wall-clock times stored per device; they never sync, never enter backups and
+never contain amounts.
+
+- While the app is open, `ReminderRunner` shows one in-app toast per slot and day. The announced
+  slot is kept in the Cache API and shared with the service worker, so a reload does not repeat it.
+- On installed Chromium, the page registers Periodic Background Sync (`dhannest-reminders`) and
+  mirrors the localized notification copy into the Cache API. The browser decides the real
+  frequency (often once a day), so background notifications are best-effort.
+- Settings exports `dhannest-reminders.ics`: three daily recurring events with display alarms.
+  Calendar alarms are the exact-time channel while DhanNest is closed, and the only channel on
+  iPhone.
+- Notification permission is requested only after the user turns reminders on. Declining leaves
+  in-app reminders and the calendar file working.
+
 ## Verification
 
 `pnpm test:e2e` builds and serves the production app on port 3100. The offline spec checks

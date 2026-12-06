@@ -140,6 +140,7 @@ export * from './onboarding';
 export * from './people';
 export * from './quick-entry';
 export * from './recurring';
+export * from './reminders';
 export * from './reports';
 export * from './sample-data';
 export * from './settings';

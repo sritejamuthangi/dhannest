@@ -92,6 +92,10 @@ own Google Drive. There is no DhanNest server that stores user data.
   a sessionStorage hand-off, remembers completion in the persisted UI store (`tourDone`) and can be
   replayed from Settings. Steps find their target through `data-tour` attributes, so the tour never
   depends on DOM structure. It is device-local UI state and is never backed up or synced.
+- Reminders: opt-in daily nudges with device-local times in `localStorage`, an in-app runner, a
+  best-effort Periodic Background Sync registration and a `.ics` export with exact alarms. The
+  service worker reads only localized reminder copy from the Cache API — never financial data.
+  See `docs/PWA.md`.
 - Reactive reads: `LiveQueryPort` (Dexie `liveQuery` behind an interface) via `useLiveQuery`.
 
 ## Shared expenses

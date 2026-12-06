@@ -10,6 +10,7 @@ import { FeedbackSection } from './feedback-section';
 import { AboutSection, SampleDataSection } from './info-sections';
 import { InstallSection } from './install-section';
 import { AppearanceSection, GeneralSection } from './preferences-sections';
+import { ReminderSection } from './reminder-section';
 import { StorageSection } from './storage-section';
 
 /** Settings: preferences, storage/offline status and app info (backup, Drive and danger zone
@@ -21,6 +22,7 @@ export function SettingsScreen() {
       <PageHeader title={t('title')} />
       <div className="mx-auto grid w-full max-w-3xl grid-cols-1 gap-8">
         <GeneralSection />
+        <ReminderSection />
         <AppearanceSection />
         <BackupSection />
         <DriveSection />
