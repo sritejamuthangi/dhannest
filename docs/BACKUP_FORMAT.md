@@ -45,7 +45,7 @@ When encrypted:
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "appVersion": "0.1.0",
   "exportedAt": "2026-11-30T10:00:00.000Z",
   "data": { ... },
@@ -83,7 +83,9 @@ Restore is **atomic**: all validation, decompression and (optional) decryption h
 
 ## Versioning
 
-`schemaVersion` is `1`. Backups from a newer app version (`formatVersion > 1` in `meta.json`) are rejected as `newerVersion`. There are no shipped migrations yet; when the schema changes, add `this.version(n + 1)` in `src/infrastructure/storage-local/db.ts` and a matching migration in `src/core/backup/migrations.ts`.
+`schemaVersion` is `2`. Version 2 adds an optional `people.phone`; older friends keep `phone: null` until edited. Schema 1 documents are migrated on import: every record is stamped with the current version and missing new fields receive their schema defaults. Backups from a newer app version (`formatVersion > 1` in `meta.json`) or containing newer records are rejected as `newerVersion` rather than silently losing fields.
+
+When the schema changes, add `this.version(n + 1)` in `src/infrastructure/storage-local/db.ts`, a matching migration in `src/core/backup/migrations.ts`, and stamp incoming sync records in `src/core/sync/engine.ts`.
 
 ## Error codes
 

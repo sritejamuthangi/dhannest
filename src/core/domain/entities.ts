@@ -144,8 +144,13 @@ export const personSchema = baseEntitySchema.extend({
   avatarColor: shortText(32),
   /** The device owner ("You"). Several self records may exist after merging devices. */
   isSelf: z.boolean(),
+  /**
+   * Digits only, normalized by the people service (leading zeros stripped). Friends need a
+   * phone number or an email so they stay unique; self records may have neither.
+   */
+  phone: z.string().max(32).nullable().default(null),
   /** Google account email, used to recognise members of shared groups. */
-  email: z.email().nullable(),
+  email: z.email().nullable().default(null),
 });
 export type Person = z.infer<typeof personSchema>;
 

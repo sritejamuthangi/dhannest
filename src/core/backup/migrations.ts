@@ -1,11 +1,14 @@
 import { z } from 'zod';
-import { CURRENT_SCHEMA_VERSION } from '@/core/domain';
+import { CURRENT_SCHEMA_VERSION, ENTITY_NAMES } from '@/core/domain';
 import { BackupError } from './errors';
 import { documentSchema, type BackupDocument } from './format';
 
 /**
- * v1 is the first portable format. Future schema bumps must add a sequential migration here
- * together with the Dexie migration. Verify the original checksum BEFORE calling this.
+ * Upgrades portable documents to the current record schema. Verify the original checksum
+ * BEFORE calling this. Newer documents and newer records are rejected instead of silently
+ * losing fields written by a newer app version.
+ *
+ * v2: people gain an optional phone number (`null` for existing friends).
  */
 export function migrateDocument(input: unknown): BackupDocument {
   const header = z.object({ schemaVersion: z.int().positive() }).safeParse(input);
@@ -20,5 +23,17 @@ export function migrateDocument(input: unknown): BackupDocument {
       .join(', ');
     throw new BackupError('validation', paths);
   }
-  return result.data;
+  const document = result.data;
+  for (const name of ENTITY_NAMES) {
+    for (const record of document.data[name]) {
+      if (record.schemaVersion > CURRENT_SCHEMA_VERSION) throw new BackupError('newerVersion');
+    }
+  }
+  // Zod defaults already fill new optional fields (people.phone); stamp the version so
+  // `validateData` and the restored database agree on the current schema.
+  for (const name of ENTITY_NAMES) {
+    for (const record of document.data[name]) record.schemaVersion = CURRENT_SCHEMA_VERSION;
+  }
+  document.schemaVersion = CURRENT_SCHEMA_VERSION;
+  return document;
 }

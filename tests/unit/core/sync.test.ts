@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Transaction } from '@/core/domain';
+import { CURRENT_SCHEMA_VERSION, type Transaction } from '@/core/domain';
 import type { SyncOp } from '@/core/repositories';
 import { defaultCategoryId, SAMPLE_IDS } from '@/core/services';
 import {
@@ -200,6 +200,37 @@ describe('sync between devices', () => {
     // B's own "me" arrives on A; several self records count as one person.
     const selves = (await a.services.repos.people.list()).filter((person) => person.isSelf);
     expect(selves.length).toBe(2);
+  });
+
+  it('upgrades schema 1 records arriving from an older device', async () => {
+    const hub = createMemorySyncHub();
+    const a = await device(hub);
+    await a.services.sync.enable();
+    a.tick(60_000);
+    const friend = await a.services.people.create({
+      name: 'Old friend',
+      email: 'old@example.com',
+    });
+    const pending = (await a.store.listOutbox()).filter(
+      (op) => op.entity === 'people' && op.id === friend.id,
+    );
+    if (pending.length === 0) throw new Error('no person op recorded');
+    await a.store.removeOutbox(pending.map((op) => op.opId));
+    await a.store.appendOutbox(
+      pending.map((op) => {
+        const payload = { ...op.payload, schemaVersion: 1 };
+        delete (payload as { phone?: unknown }).phone;
+        return { ...op, fields: op.fields.filter((field) => field !== 'phone'), payload };
+      }),
+    );
+    await a.services.sync.syncNow();
+
+    const b = await device(hub, { start: '2026-03-17T10:00:00.000Z' });
+    await b.services.sync.enable();
+    const received = await b.services.repos.people.get(friend.id);
+    expect(received?.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    expect(received?.phone).toBeNull();
+    expect(received?.email).toBe('old@example.com');
   });
 
   it('propagates deletes and never resurrects a record purged on another device', async () => {

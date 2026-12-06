@@ -4,7 +4,7 @@ import { z } from 'zod';
  * Current record schema version. Bump when the shape of any persisted entity changes, add a
  * Dexie version in storage-local/db.ts and a migration in core/backup/migrations.ts.
  */
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 export interface BaseEntity {
   /** UUID */

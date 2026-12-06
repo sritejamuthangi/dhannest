@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Settlement, SharedExpense } from '@/core/domain';
-import { DomainError } from '@/core/domain';
+import { CURRENT_SCHEMA_VERSION, DomainError } from '@/core/domain';
 import {
   balanceWithPerson,
   balancesWithSelf,
@@ -35,7 +35,7 @@ function expense(
     createdAt: `2026-03-01T10:00:${String(seq % 60).padStart(2, '0')}.000Z`,
     updatedAt: '2026-03-01T10:00:00.000Z',
     deletedAt: null,
-    schemaVersion: 1,
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     groupId: null,
     date: '2026-03-01',
     description: `Expense ${seq}`,
@@ -59,7 +59,7 @@ function settlement(
     createdAt: '2026-03-05T10:00:00.000Z',
     updatedAt: '2026-03-05T10:00:00.000Z',
     deletedAt: null,
-    schemaVersion: 1,
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     currency: 'INR',
     date: '2026-03-05',
     note: '',

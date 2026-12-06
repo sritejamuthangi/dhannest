@@ -13,7 +13,9 @@ added together.
 - **Settlement** — a payment `fromPersonId → toPersonId` of `amount` in `currency`, optionally
   inside a group (`groupId`) and optionally recorded in one of my accounts (`accountId`).
 - **Person** — one record per friend. The record with `isSelf: true` is "me". Several self
-  records (e.g. after merging devices) are treated as one person everywhere.
+  records (e.g. after merging devices) are treated as one person everywhere. Friends need a
+  phone number or an email; both are normalized (digits without leading zeros, lowercase email)
+  and duplicate contacts are rejected. "Me" may have neither.
 
 Invariants enforced by the services and Zod schemas: payers sum exactly to the total, splits sum
 exactly to the total, every amount is a non-negative safe integer, and every referenced person

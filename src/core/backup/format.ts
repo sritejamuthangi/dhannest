@@ -3,7 +3,6 @@ import {
   accountSchema,
   budgetSchema,
   categorySchema,
-  CURRENT_SCHEMA_VERSION,
   groupSchema,
   personSchema,
   recurringRuleSchema,
@@ -49,7 +48,8 @@ export const COLLECTIONS = [
 ] as const;
 
 export const documentSchema = z.strictObject({
-  schemaVersion: z.literal(CURRENT_SCHEMA_VERSION),
+  // Migrations read older documents; `migrateDocument` rejects newer ones before this parse.
+  schemaVersion: z.int().positive(),
   appVersion: z.string().min(1).max(80),
   exportedAt: timestampSchema,
   data: backupDataSchema,

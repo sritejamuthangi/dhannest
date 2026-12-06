@@ -5,6 +5,7 @@ import { canonicalJson, MAX_BACKUP_BYTES, type BackupDocument } from '@/core/bac
 import { decodeBackup, verifyDocument } from '@/core/backup/archive';
 import { sha256 } from '@/core/backup/crypto';
 import { mergeData } from '@/core/backup/merge';
+import { CURRENT_SCHEMA_VERSION, ENTITY_NAMES } from '@/core/domain';
 import { balanceWithPerson, DEFAULT_CASH_ACCOUNT_ID, SAMPLE_IDS, selfIdsOf } from '@/core/services';
 import { createTestServices, t } from '../helpers/services';
 
@@ -41,7 +42,11 @@ describe('portable ZIP backups', () => {
   it('round-trips every table, Unicode, minor units and deletion history without device metadata', async () => {
     const { services, db, tick } = await fixture();
     await db.meta.put({ key: 'deviceId', value: 'private-device-marker' });
-    const friend = await services.people.create({ name: 'ప్రియ / 李', note: 'User-owned text' });
+    const friend = await services.people.create({
+      name: 'ప్రియ / 李',
+      email: 'unicode-friend@example.com',
+      note: 'User-owned text',
+    });
     tick();
     await services.people.remove(friend.id);
     const file = await exportDocument(services);
@@ -197,12 +202,33 @@ describe('portable ZIP backups', () => {
     const { services } = await fixture(false);
     const { document } = await exportDocument(services);
     await expect(
-      verifyDocument(await resign({ ...document, schemaVersion: 2 })),
+      verifyDocument(await resign({ ...document, schemaVersion: CURRENT_SCHEMA_VERSION + 1 })),
     ).rejects.toMatchObject({ code: 'newerVersion' });
-    document.data.accounts[0]!.schemaVersion = 2;
+    document.data.accounts[0]!.schemaVersion = CURRENT_SCHEMA_VERSION + 1;
     await expect(verifyDocument(await resign(document))).rejects.toMatchObject({
       code: 'newerVersion',
     });
+  });
+
+  it('migrates schema 1 backups and gives old friends an empty phone', async () => {
+    const { services } = await fixture(true);
+    const { document } = await exportDocument(services);
+    const legacy = structuredClone(document);
+    legacy.schemaVersion = 1;
+    for (const name of ENTITY_NAMES) {
+      for (const record of legacy.data[name]) record.schemaVersion = 1;
+    }
+    for (const person of legacy.data.people) {
+      delete (person as { phone?: string | null }).phone;
+    }
+    const migrated = await verifyDocument(await resign(legacy));
+    expect(migrated.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    expect(migrated.data.people.every((person) => person.phone === null)).toBe(true);
+    for (const name of ENTITY_NAMES) {
+      expect(
+        migrated.data[name].every((record) => record.schemaVersion === CURRENT_SCHEMA_VERSION),
+      ).toBe(true);
+    }
   });
 });
 
@@ -243,7 +269,10 @@ describe('atomic restore and merge', () => {
 
   it('merges by timestamp, keeps tombstones on ties and is commutative/idempotent', async () => {
     const source = await fixture(false);
-    const person = await source.services.people.create({ name: 'Friend' });
+    const person = await source.services.people.create({
+      name: 'Friend',
+      email: 'friend@example.com',
+    });
     const before = (await exportDocument(source.services)).document;
     source.tick();
     await source.services.people.update(person.id, { name: 'Edited friend' });

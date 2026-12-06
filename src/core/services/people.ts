@@ -21,7 +21,30 @@ export interface PersonInput {
   name: string;
   note?: string;
   avatarColor?: string;
+  /** Digits only after normalization; friends need a phone or an email. */
+  phone?: string | null;
   email?: string | null;
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_PATTERN = /^\d{5,15}$/;
+
+/** Digits only, without leading zeros, so formatting and country prefixes can't hide duplicates. */
+export function normalizePhone(value: string | null | undefined): string | null {
+  const digits = (value ?? '').replace(/\D/g, '').replace(/^0+/, '');
+  return digits || null;
+}
+
+/** Trimmed and lowercased, so `Ravi@Example.com` and `ravi@example.com` are the same friend. */
+export function normalizeEmail(value: string | null | undefined): string | null {
+  const email = (value ?? '').trim().toLowerCase();
+  return email || null;
+}
+
+function assertContact(phone: string | null, email: string | null): void {
+  if (!phone && !email) throw new DomainError('contactRequired');
+  if (phone && !PHONE_PATTERN.test(phone)) throw new DomainError('validation');
+  if (email && !EMAIL_PATTERN.test(email)) throw new DomainError('validation');
 }
 
 export interface GroupInput {
@@ -45,6 +68,22 @@ export function createPeopleService(ctx: ServiceContext) {
     return selfIdsOf(await repos.people.list());
   }
 
+  /**
+   * Friends are identified by a phone number or an email. Deleted friends are ignored, so a
+   * removed friend can be added again with the same contact details.
+   */
+  async function assertUnique(
+    phone: string | null,
+    email: string | null,
+    excludeId: string | null,
+  ): Promise<void> {
+    for (const person of await repos.people.list()) {
+      if (person.deletedAt || person.id === excludeId) continue;
+      if (email && person.email?.toLowerCase() === email) throw new DomainError('duplicateEmail');
+      if (phone && person.phone === phone) throw new DomainError('duplicatePhone');
+    }
+  }
+
   /** The primary "me" record, created on first use. */
   async function ensureSelf(name = ''): Promise<Person> {
     return uow.run(async () => {
@@ -65,6 +104,7 @@ export function createPeopleService(ctx: ServiceContext) {
         note: '',
         avatarColor: pickAvatarColor(id),
         isSelf: true,
+        phone: null,
         email: null,
       });
       await repos.people.put(self);
@@ -74,14 +114,19 @@ export function createPeopleService(ctx: ServiceContext) {
 
   async function create(input: PersonInput, id: string = ids.newId()): Promise<Person> {
     if (!input.name.trim()) throw new DomainError('nameRequired');
+    const phone = normalizePhone(input.phone);
+    const email = normalizeEmail(input.email);
+    assertContact(phone, email);
     return uow.run(async () => {
+      await assertUnique(phone, email, null);
       const person = personSchema.parse({
         ...newBase(id, clock.now()),
         name: input.name.trim(),
         note: input.note?.trim() ?? '',
         avatarColor: input.avatarColor ?? pickAvatarColor(input.name.trim()),
         isSelf: false,
-        email: input.email?.trim() ? input.email.trim().toLowerCase() : null,
+        phone,
+        email,
       });
       await repos.people.put(person);
       return person;
@@ -94,17 +139,19 @@ export function createPeopleService(ctx: ServiceContext) {
       if (!current || current.deletedAt) throw new DomainError('notFound');
       if (patch.name !== undefined && !patch.name.trim() && !current.isSelf)
         throw new DomainError('nameRequired');
+      const phone = patch.phone === undefined ? current.phone : normalizePhone(patch.phone);
+      const email = patch.email === undefined ? current.email : normalizeEmail(patch.email);
+      if (!current.isSelf) {
+        assertContact(phone, email);
+        await assertUnique(phone, email, current.id);
+      }
       const next = personSchema.parse({
         ...current,
         name: patch.name?.trim() ?? current.name,
         note: patch.note?.trim() ?? current.note,
         avatarColor: patch.avatarColor ?? current.avatarColor,
-        email:
-          patch.email === undefined
-            ? current.email
-            : patch.email?.trim()
-              ? patch.email.trim().toLowerCase()
-              : null,
+        phone,
+        email,
         updatedAt: nowIso(ctx),
       });
       await repos.people.put(next);

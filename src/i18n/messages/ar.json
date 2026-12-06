@@ -663,8 +663,11 @@
     "fields": {
       "name": "Name",
       "note": "Note",
+      "phone": "Phone",
+      "phoneHint": "Optional if you add an email.",
       "email": "Google account email",
-      "emailHint": "Optional. Used to recognize them in shared groups."
+      "emailHint": "Optional. Used to recognize them in shared groups.",
+      "contactHint": "Add a phone number or email so you can tell friends apart."
     },
     "groups": "Groups",
     "friends": "Friends",
@@ -1175,6 +1178,9 @@
     "currencyMismatch": "The account's currency must match the expense currency.",
     "currencyLocked": "Currency can't change once the account has transactions.",
     "nameRequired": "Enter a name.",
+    "contactRequired": "Add a phone number or email for this friend.",
+    "duplicatePhone": "Another friend already uses this phone number.",
+    "duplicateEmail": "Another friend already uses this email.",
     "categoryKindMismatch": "That category doesn't match the transaction type.",
     "linkedToSharedExpense": "This is part of a shared expense. Edit it from People.",
     "linkedToSettlement": "This was recorded by a settle-up. Edit it from People.",

@@ -1,16 +1,17 @@
-import Dexie, { type Table } from 'dexie';
-import type {
-  Account,
-  AppSettings,
-  Budget,
-  Category,
-  Group,
-  Person,
-  QuickTemplate,
-  RecurringRule,
-  Settlement,
-  SharedExpense,
-  Transaction,
+import Dexie, { type Table, type Transaction as DexieTransaction } from 'dexie';
+import {
+  CURRENT_SCHEMA_VERSION,
+  type Account,
+  type AppSettings,
+  type Budget,
+  type Category,
+  type Group,
+  type Person,
+  type QuickTemplate,
+  type RecurringRule,
+  type Settlement,
+  type SharedExpense,
+  type Transaction,
 } from '@/core/domain';
 import type { SyncConflict, SyncOp } from '@/core/repositories';
 
@@ -38,6 +39,7 @@ export interface SyncClockRecord {
  * (null values are not indexed, so the index only holds tombstones).
  *
  * v2: sync outbox, per-field clocks and conflicts (device-local metadata, no record changes).
+ * v3: record schema 2 (people gain an optional phone), stamped on every existing row.
  */
 export class DhanNestDB extends Dexie {
   declare accounts: Table<Account, string>;
@@ -78,5 +80,40 @@ export class DhanNestDB extends Dexie {
       syncClocks: 'key',
       syncConflicts: 'id',
     });
+    this.version(3)
+      .stores({})
+      .upgrade(async (tx) => {
+        await stampSchemaVersion(tx, [
+          'accounts',
+          'categories',
+          'transactions',
+          'budgets',
+          'recurringRules',
+          'templates',
+          'groups',
+          'sharedExpenses',
+          'settlements',
+          'settings',
+        ]);
+        await tx
+          .table<{ schemaVersion: number; phone?: string | null }>('people')
+          .toCollection()
+          .modify((person) => {
+            person.schemaVersion = CURRENT_SCHEMA_VERSION;
+            person.phone ??= null;
+          });
+      });
+  }
+}
+
+/** Stamps every row of a table with the current record schema version. */
+async function stampSchemaVersion(tx: DexieTransaction, tables: readonly string[]): Promise<void> {
+  for (const name of tables) {
+    await tx
+      .table<{ schemaVersion: number }>(name)
+      .toCollection()
+      .modify((record) => {
+        record.schemaVersion = CURRENT_SCHEMA_VERSION;
+      });
   }
 }

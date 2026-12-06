@@ -36,6 +36,7 @@ import { useLiveQuery, useServices } from '@/hooks/use-live-query';
 import { useMoneyInput } from '@/hooks/use-money-input';
 import { useUiStore, type EntryPreset } from '@/lib/stores/ui';
 import { cn } from '@/lib/utils';
+import { PersonSheet } from '@/features/people/person-sheet';
 import { initialSplitDraft, previewSplit } from '@/features/people/split-draft';
 import { SplitEditor } from '@/features/people/split-editor';
 import { AmountKeypad } from './amount-keypad';
@@ -59,7 +60,6 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
   const t = useTranslations('entry');
   const tCommon = useTranslations('common');
   const tTransactions = useTranslations('transactions');
-  const tToasts = useTranslations('toasts');
   const tNlp = useTranslations('nlp');
   const tRecurring = useTranslations('recurring');
   const tErrors = useTranslations('errors');
@@ -98,7 +98,7 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
   const [personIds, setPersonIds] = useState<string[]>(preset.personIds ?? []);
   const [splitDraft, setSplitDraft] = useState(() => initialSplitDraft(self?.id ?? ''));
   const [personSearch, setPersonSearch] = useState('');
-  const [addingPerson, setAddingPerson] = useState(false);
+  const [personSheetOpen, setPersonSheetOpen] = useState(false);
   const [repeat, setRepeat] = useState<Frequency | 'none'>('none');
   const [showMore, setShowMore] = useState(false);
   const [templateName, setTemplateName] = useState('');
@@ -323,22 +323,6 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
     }
   }
 
-  async function addPerson() {
-    const name = personSearch.trim();
-    if (!name || addingPerson) return;
-    setAddingPerson(true);
-    try {
-      const person = await services.people.create({ name });
-      setPersonIds((current) => [...current, person.id]);
-      setPersonSearch('');
-      toast.success(tToasts('saved'));
-    } catch (error) {
-      showError(error);
-    } finally {
-      setAddingPerson(false);
-    }
-  }
-
   async function saveTemplate() {
     const name = templateName.trim() || note.trim() || labels.category(categoryId);
     if (!name) return;
@@ -545,275 +529,250 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
   }
 
   return (
-    <SheetContent
-      title={editId ? t('editTitle') : t('title')}
-      description={editId ? t('editTitle') : split ? t('splitPeopleHint') : t('smartHint')}
-      size="lg"
-      bodyClassName="pb-4"
-      footer={
-        <div className="flex gap-2">
-          {!editId ? (
-            <Button
-              variant="secondary"
-              className="flex-1"
-              disabled={busy || linked !== null}
-              onClick={() => void save(true)}
-            >
-              {t('saveAndNew')}
-            </Button>
-          ) : null}
-          <Button
-            variant="gradient"
-            className="flex-[1.4]"
-            disabled={busy || linked !== null}
-            onClick={() => void save(false)}
-          >
-            {busy ? tCommon('saving') : t('save')}
-          </Button>
-        </div>
-      }
-    >
-      <div
-        className="grid gap-4"
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-            event.preventDefault();
-            void save(false);
-          }
-        }}
-      >
-        {linked ? (
-          <div className="rounded-2xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning">
-            {linked === 'expense'
-              ? tTransactions('linkedExpense')
-              : tTransactions('linkedSettlement')}
-          </div>
-        ) : null}
-
-        <SegmentedControl
-          value={type}
-          onChange={changeType}
-          label={tTransactions('filterType')}
-          options={[
-            { value: 'expense', label: tTransactions('types.expense') },
-            { value: 'income', label: tTransactions('types.income') },
-            { value: 'transfer', label: tTransactions('types.transfer') },
-          ]}
-        />
-
-        {!editId ? (
-          <div className="relative">
-            <Sparkles className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-primary" />
-            <Input
-              value={smartText}
-              onChange={(event) => applySmart(event.target.value)}
-              placeholder={t('smartPlaceholder')}
-              aria-label={t('smartLabel')}
-              className="ps-10"
-              autoComplete="off"
-            />
-            {smartApplied ? (
-              <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-positive">
-                <Check className="size-3.5" />
-                {t('smartApplied')}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-
-        <AmountKeypad
-          value={money.value}
-          currency={currency}
-          locale={format.numberLocale}
-          exponent={currencyExponent(currency)}
-          onPress={money.press}
-          labels={{
-            keypad: t('keypad'),
-            backspace: t('backspace'),
-            decimal: t('decimal'),
-          }}
-        />
-
-        {type !== 'transfer' ? (
-          <section aria-label={t('chooseCategory')} className="grid gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <Label>{t('chooseCategory')}</Label>
-              {rankedCategories.length > 8 ? (
-                <button
-                  type="button"
-                  onClick={() => setShowAllCategories((current) => !current)}
-                  className="rounded-full px-2 py-1 text-xs font-semibold text-primary hover:bg-primary-soft"
-                >
-                  {showAllCategories ? tCommon('less') : t('moreCategories')}
-                </button>
-              ) : null}
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {visibleCategories.map((category) => {
-                const selected = category.id === categoryId;
-                return (
-                  <button
-                    key={category.id}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setCategoryId(selected ? null : category.id)}
-                    className={cn(
-                      'inline-flex h-9 items-center gap-1.5 rounded-full border px-2.5 text-[13px] font-medium transition-colors',
-                      'focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none',
-                      selected
-                        ? 'border-primary bg-primary-soft text-primary'
-                        : 'border-border bg-surface/60 text-foreground hover:bg-accent',
-                    )}
-                  >
-                    <IconTile
-                      icon={category.icon}
-                      color={category.color}
-                      size="sm"
-                      className="size-6 rounded-md [&_svg]:size-3.5"
-                    />
-                    <span className="max-w-32 truncate">{labels.categoryName(category)}</span>
-                  </button>
-                );
-              })}
-              {visibleCategories.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{tCommon('noResults')}</p>
-              ) : null}
-            </div>
-          </section>
-        ) : null}
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field
-            hint={split && type === 'expense' ? tSplits('accountHint') : undefined}
-            label={
-              type === 'transfer'
-                ? tTransactions('fields.fromAccount')
-                : tTransactions('fields.account')
-            }
-          >
-            {(props) => (
-              <NativeSelect
-                {...props}
-                value={accountId}
-                onChange={(event) => setAccountId(event.target.value)}
+    <>
+      <SheetContent
+        title={editId ? t('editTitle') : t('title')}
+        description={editId ? t('editTitle') : split ? t('splitPeopleHint') : t('smartHint')}
+        size="lg"
+        bodyClassName="pb-4"
+        footer={
+          <div className="flex gap-2">
+            {!editId ? (
+              <Button
+                variant="secondary"
+                className="flex-1"
+                disabled={busy || linked !== null}
+                onClick={() => void save(true)}
               >
-                {split && type === 'expense' ? (
-                  <option value="">{tSplits('noAccount')}</option>
-                ) : null}
-                {aliveAccounts.map((row) => (
-                  <option key={row.id} value={row.id}>
-                    {labels.accountName(row)} · {row.currency}
-                  </option>
-                ))}
-              </NativeSelect>
-            )}
-          </Field>
-          <Field label={tTransactions('fields.date')}>
-            {(props) => <DateField {...props} value={date} onChange={setDate} today={today} />}
-          </Field>
-        </div>
+                {t('saveAndNew')}
+              </Button>
+            ) : null}
+            <Button
+              variant="gradient"
+              className="flex-[1.4]"
+              disabled={busy || linked !== null}
+              onClick={() => void save(false)}
+            >
+              {busy ? tCommon('saving') : t('save')}
+            </Button>
+          </div>
+        }
+      >
+        <div
+          className="grid gap-4"
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+              event.preventDefault();
+              void save(false);
+            }
+          }}
+        >
+          {linked ? (
+            <div className="rounded-2xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning">
+              {linked === 'expense'
+                ? tTransactions('linkedExpense')
+                : tTransactions('linkedSettlement')}
+            </div>
+          ) : null}
 
-        {type === 'transfer' ? (
+          <SegmentedControl
+            value={type}
+            onChange={changeType}
+            label={tTransactions('filterType')}
+            options={[
+              { value: 'expense', label: tTransactions('types.expense') },
+              { value: 'income', label: tTransactions('types.income') },
+              { value: 'transfer', label: tTransactions('types.transfer') },
+            ]}
+          />
+
+          {!editId ? (
+            <div className="relative">
+              <Sparkles className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-primary" />
+              <Input
+                value={smartText}
+                onChange={(event) => applySmart(event.target.value)}
+                placeholder={t('smartPlaceholder')}
+                aria-label={t('smartLabel')}
+                className="ps-10"
+                autoComplete="off"
+              />
+              {smartApplied ? (
+                <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-positive">
+                  <Check className="size-3.5" />
+                  {t('smartApplied')}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          <AmountKeypad
+            value={money.value}
+            currency={currency}
+            locale={format.numberLocale}
+            exponent={currencyExponent(currency)}
+            onPress={money.press}
+            labels={{
+              keypad: t('keypad'),
+              backspace: t('backspace'),
+              decimal: t('decimal'),
+            }}
+          />
+
+          {type !== 'transfer' ? (
+            <section aria-label={t('chooseCategory')} className="grid gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <Label>{t('chooseCategory')}</Label>
+                {rankedCategories.length > 8 ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllCategories((current) => !current)}
+                    className="rounded-full px-2 py-1 text-xs font-semibold text-primary hover:bg-primary-soft"
+                  >
+                    {showAllCategories ? tCommon('less') : t('moreCategories')}
+                  </button>
+                ) : null}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {visibleCategories.map((category) => {
+                  const selected = category.id === categoryId;
+                  return (
+                    <button
+                      key={category.id}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setCategoryId(selected ? null : category.id)}
+                      className={cn(
+                        'inline-flex h-9 items-center gap-1.5 rounded-full border px-2.5 text-[13px] font-medium transition-colors',
+                        'focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none',
+                        selected
+                          ? 'border-primary bg-primary-soft text-primary'
+                          : 'border-border bg-surface/60 text-foreground hover:bg-accent',
+                      )}
+                    >
+                      <IconTile
+                        icon={category.icon}
+                        color={category.color}
+                        size="sm"
+                        className="size-6 rounded-md [&_svg]:size-3.5"
+                      />
+                      <span className="max-w-32 truncate">{labels.categoryName(category)}</span>
+                    </button>
+                  );
+                })}
+                {visibleCategories.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">{tCommon('noResults')}</p>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
+
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label={tTransactions('fields.toAccount')}>
+            <Field
+              hint={split && type === 'expense' ? tSplits('accountHint') : undefined}
+              label={
+                type === 'transfer'
+                  ? tTransactions('fields.fromAccount')
+                  : tTransactions('fields.account')
+              }
+            >
               {(props) => (
                 <NativeSelect
                   {...props}
-                  value={toAccountId}
-                  onChange={(event) => setToAccountId(event.target.value)}
+                  value={accountId}
+                  onChange={(event) => setAccountId(event.target.value)}
                 >
-                  <option value="">{tCommon('select')}</option>
-                  {aliveAccounts
-                    .filter((row) => row.id !== accountId)
-                    .map((row) => (
-                      <option key={row.id} value={row.id}>
-                        {labels.accountName(row)} · {row.currency}
-                      </option>
-                    ))}
+                  {split && type === 'expense' ? (
+                    <option value="">{tSplits('noAccount')}</option>
+                  ) : null}
+                  {aliveAccounts.map((row) => (
+                    <option key={row.id} value={row.id}>
+                      {labels.accountName(row)} · {row.currency}
+                    </option>
+                  ))}
                 </NativeSelect>
               )}
             </Field>
-            {!sameCurrency && toAccount ? (
-              <Field label={tTransactions('fields.toAmount')} hint={toCurrency}>
+            <Field label={tTransactions('fields.date')}>
+              {(props) => <DateField {...props} value={date} onChange={setDate} today={today} />}
+            </Field>
+          </div>
+
+          {type === 'transfer' ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label={tTransactions('fields.toAccount')}>
                 {(props) => (
-                  <Input
+                  <NativeSelect
                     {...props}
-                    inputMode="decimal"
-                    value={toAmountText}
-                    onChange={(event) => setToAmountText(event.target.value)}
-                    placeholder="0"
-                  />
+                    value={toAccountId}
+                    onChange={(event) => setToAccountId(event.target.value)}
+                  >
+                    <option value="">{tCommon('select')}</option>
+                    {aliveAccounts
+                      .filter((row) => row.id !== accountId)
+                      .map((row) => (
+                        <option key={row.id} value={row.id}>
+                          {labels.accountName(row)} · {row.currency}
+                        </option>
+                      ))}
+                  </NativeSelect>
                 )}
               </Field>
-            ) : null}
-          </div>
-        ) : null}
+              {!sameCurrency && toAccount ? (
+                <Field label={tTransactions('fields.toAmount')} hint={toCurrency}>
+                  {(props) => (
+                    <Input
+                      {...props}
+                      inputMode="decimal"
+                      value={toAmountText}
+                      onChange={(event) => setToAmountText(event.target.value)}
+                      placeholder="0"
+                    />
+                  )}
+                </Field>
+              ) : null}
+            </div>
+          ) : null}
 
-        <Field label={t('addNote')}>
-          {(props) => (
-            <Textarea
-              {...props}
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              maxLength={500}
-              rows={2}
-              placeholder={t('addNote')}
-            />
-          )}
-        </Field>
-
-        {type === 'expense' && !editId ? (
-          <section className="grid gap-3 rounded-2xl border border-border/70 bg-surface/40 p-3">
-            <label className="flex cursor-pointer items-center justify-between gap-3">
-              <span className="flex items-center gap-2 text-sm font-semibold">
-                <Users className="size-4 text-primary" />
-                {t('split')}
-              </span>
-              <Switch
-                checked={split}
-                onCheckedChange={(checked) => {
-                  setSplit(checked);
-                  if (!checked) setPersonIds([]);
-                }}
+          <Field label={t('addNote')}>
+            {(props) => (
+              <Textarea
+                {...props}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                maxLength={500}
+                rows={2}
+                placeholder={t('addNote')}
               />
-            </label>
-            {split ? (
-              <>
-                <p className="text-xs text-muted-foreground">{t('splitPeopleHint')}</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {selectedPeople.map((person) => (
-                    <button
-                      key={person.id}
-                      type="button"
-                      onClick={() => togglePerson(person.id)}
-                      aria-label={t('splitWith') + ' ' + person.name}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary-soft py-1 ps-1 pe-2.5 text-[13px] font-medium text-primary focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
-                    >
-                      <Avatar
-                        name={person.name}
-                        color={person.avatarColor}
-                        size="sm"
-                        className="size-7"
-                      />
-                      {person.name}
-                      <X className="size-3.5" />
-                    </button>
-                  ))}
-                  {friends
-                    .filter(
-                      (person) =>
-                        !personIds.includes(person.id) &&
-                        person.name
-                          .toLocaleLowerCase(locale)
-                          .includes(personSearch.trim().toLocaleLowerCase(locale)),
-                    )
-                    .slice(0, 6)
-                    .map((person) => (
+            )}
+          </Field>
+
+          {type === 'expense' && !editId ? (
+            <section className="grid gap-3 rounded-2xl border border-border/70 bg-surface/40 p-3">
+              <label className="flex cursor-pointer items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-sm font-semibold">
+                  <Users className="size-4 text-primary" />
+                  {t('split')}
+                </span>
+                <Switch
+                  checked={split}
+                  onCheckedChange={(checked) => {
+                    setSplit(checked);
+                    if (!checked) setPersonIds([]);
+                  }}
+                />
+              </label>
+              {split ? (
+                <>
+                  <p className="text-xs text-muted-foreground">{t('splitPeopleHint')}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedPeople.map((person) => (
                       <button
                         key={person.id}
                         type="button"
                         onClick={() => togglePerson(person.id)}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-surface/70 py-1 ps-1 pe-3 text-[13px] font-medium hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
+                        aria-label={t('splitWith') + ' ' + person.name}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary-soft py-1 ps-1 pe-2.5 text-[13px] font-medium text-primary focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
                       >
                         <Avatar
                           name={person.name}
@@ -822,136 +781,173 @@ function FastEntryForm({ preset, onClose }: { preset: EntryPreset; onClose: () =
                           className="size-7"
                         />
                         {person.name}
+                        <X className="size-3.5" />
                       </button>
                     ))}
-                </div>
-                <div className="flex items-center gap-2">
+                    {friends
+                      .filter(
+                        (person) =>
+                          !personIds.includes(person.id) &&
+                          person.name
+                            .toLocaleLowerCase(locale)
+                            .includes(personSearch.trim().toLocaleLowerCase(locale)),
+                      )
+                      .slice(0, 6)
+                      .map((person) => (
+                        <button
+                          key={person.id}
+                          type="button"
+                          onClick={() => togglePerson(person.id)}
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-surface/70 py-1 ps-1 pe-3 text-[13px] font-medium hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
+                        >
+                          <Avatar
+                            name={person.name}
+                            color={person.avatarColor}
+                            size="sm"
+                            className="size-7"
+                          />
+                          {person.name}
+                        </button>
+                      ))}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      value={personSearch}
+                      onChange={(event) => setPersonSearch(event.target.value)}
+                      placeholder={t('searchPeople')}
+                      aria-label={t('searchPeople')}
+                      className="h-10"
+                    />
+                    {personSearch.trim() &&
+                    !friends.some(
+                      (person) =>
+                        person.name.toLocaleLowerCase(locale) ===
+                        personSearch.trim().toLocaleLowerCase(locale),
+                    ) ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setPersonSheetOpen(true)}
+                      >
+                        <Plus />
+                        {t('addPersonNamed', { name: personSearch.trim() })}
+                      </Button>
+                    ) : null}
+                  </div>
+                  {personIds.length === 0 ? (
+                    <p className="text-xs font-medium text-warning">{t('splitNoPeople')}</p>
+                  ) : (
+                    <SplitEditor
+                      value={splitDraft}
+                      onChange={setSplitDraft}
+                      personIds={splitPeopleIds}
+                      total={money.minor}
+                      currency={currency}
+                    />
+                  )}
+                </>
+              ) : null}
+            </section>
+          ) : null}
+
+          {data?.templates.length ? (
+            <section className="grid gap-2">
+              <Label>{t('templates')}</Label>
+              <div className="flex flex-wrap gap-1.5">
+                {data.templates.slice(0, 6).map((template) => (
+                  <button
+                    key={template.id}
+                    type="button"
+                    onClick={() => applyTemplate(template)}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface/60 px-3 text-[13px] font-medium hover:bg-accent"
+                  >
+                    <Sparkles className="size-3.5 text-primary" />
+                    {template.name}
+                  </button>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={() => setShowMore((current) => !current)}
+            aria-expanded={showMore}
+            className="flex h-10 items-center justify-between rounded-xl px-1 text-sm font-semibold text-muted-foreground hover:text-foreground"
+          >
+            {showMore ? t('lessOptions') : t('moreOptions')}
+            <ChevronDown className={cn('size-4 transition-transform', showMore && 'rotate-180')} />
+          </button>
+
+          {showMore ? (
+            <div className="grid gap-3 rounded-2xl border border-border/70 bg-surface/40 p-3">
+              <Field label={tTransactions('fields.tags')} hint={tTransactions('fields.tagsHint')}>
+                {(props) => (
                   <Input
-                    value={personSearch}
-                    onChange={(event) => setPersonSearch(event.target.value)}
-                    placeholder={t('searchPeople')}
-                    aria-label={t('searchPeople')}
-                    className="h-10"
+                    {...props}
+                    value={tagsText}
+                    onChange={(event) => setTagsText(event.target.value)}
+                    placeholder="travel, work"
                   />
-                  {personSearch.trim() &&
-                  !friends.some(
-                    (person) =>
-                      person.name.toLocaleLowerCase(locale) ===
-                      personSearch.trim().toLocaleLowerCase(locale),
-                  ) ? (
+                )}
+              </Field>
+              {!editId ? (
+                <Field
+                  label={tRecurring('repeat')}
+                  hint={repeat !== 'none' ? t('repeatHint') : undefined}
+                >
+                  {(props) => (
+                    <NativeSelect
+                      {...props}
+                      value={repeat}
+                      onChange={(event) => setRepeat(event.target.value as Frequency | 'none')}
+                    >
+                      <option value="none">{tRecurring('never')}</option>
+                      {FREQUENCIES.map((frequency) => (
+                        <option key={frequency} value={frequency}>
+                          {tRecurring(`frequency.${frequency}`)}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  )}
+                </Field>
+              ) : null}
+              {!editId ? (
+                <div className="grid gap-2">
+                  <Label>{t('saveTemplate')}</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      value={templateName}
+                      onChange={(event) => setTemplateName(event.target.value)}
+                      placeholder={t('templateName')}
+                      className="h-10"
+                    />
                     <Button
                       variant="secondary"
                       size="sm"
-                      disabled={addingPerson}
-                      onClick={() => void addPerson()}
+                      disabled={savingTemplate || (!templateName.trim() && !note.trim())}
+                      onClick={() => void saveTemplate()}
                     >
-                      <Plus />
-                      {t('addPersonNamed', { name: personSearch.trim() })}
+                      {tCommon('save')}
                     </Button>
-                  ) : null}
+                  </div>
                 </div>
-                {personIds.length === 0 ? (
-                  <p className="text-xs font-medium text-warning">{t('splitNoPeople')}</p>
-                ) : (
-                  <SplitEditor
-                    value={splitDraft}
-                    onChange={setSplitDraft}
-                    personIds={splitPeopleIds}
-                    total={money.minor}
-                    currency={currency}
-                  />
-                )}
-              </>
-            ) : null}
-          </section>
-        ) : null}
-
-        {data?.templates.length ? (
-          <section className="grid gap-2">
-            <Label>{t('templates')}</Label>
-            <div className="flex flex-wrap gap-1.5">
-              {data.templates.slice(0, 6).map((template) => (
-                <button
-                  key={template.id}
-                  type="button"
-                  onClick={() => applyTemplate(template)}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface/60 px-3 text-[13px] font-medium hover:bg-accent"
-                >
-                  <Sparkles className="size-3.5 text-primary" />
-                  {template.name}
-                </button>
-              ))}
+              ) : null}
             </div>
-          </section>
-        ) : null}
-
-        <button
-          type="button"
-          onClick={() => setShowMore((current) => !current)}
-          aria-expanded={showMore}
-          className="flex h-10 items-center justify-between rounded-xl px-1 text-sm font-semibold text-muted-foreground hover:text-foreground"
-        >
-          {showMore ? t('lessOptions') : t('moreOptions')}
-          <ChevronDown className={cn('size-4 transition-transform', showMore && 'rotate-180')} />
-        </button>
-
-        {showMore ? (
-          <div className="grid gap-3 rounded-2xl border border-border/70 bg-surface/40 p-3">
-            <Field label={tTransactions('fields.tags')} hint={tTransactions('fields.tagsHint')}>
-              {(props) => (
-                <Input
-                  {...props}
-                  value={tagsText}
-                  onChange={(event) => setTagsText(event.target.value)}
-                  placeholder="travel, work"
-                />
-              )}
-            </Field>
-            {!editId ? (
-              <Field
-                label={tRecurring('repeat')}
-                hint={repeat !== 'none' ? t('repeatHint') : undefined}
-              >
-                {(props) => (
-                  <NativeSelect
-                    {...props}
-                    value={repeat}
-                    onChange={(event) => setRepeat(event.target.value as Frequency | 'none')}
-                  >
-                    <option value="none">{tRecurring('never')}</option>
-                    {FREQUENCIES.map((frequency) => (
-                      <option key={frequency} value={frequency}>
-                        {tRecurring(`frequency.${frequency}`)}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                )}
-              </Field>
-            ) : null}
-            {!editId ? (
-              <div className="grid gap-2">
-                <Label>{t('saveTemplate')}</Label>
-                <div className="flex gap-2">
-                  <Input
-                    value={templateName}
-                    onChange={(event) => setTemplateName(event.target.value)}
-                    placeholder={t('templateName')}
-                    className="h-10"
-                  />
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={savingTemplate || (!templateName.trim() && !note.trim())}
-                    onClick={() => void saveTemplate()}
-                  >
-                    {tCommon('save')}
-                  </Button>
-                </div>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-    </SheetContent>
+          ) : null}
+        </div>
+      </SheetContent>
+      <PersonSheet
+        open={personSheetOpen}
+        onOpenChange={setPersonSheetOpen}
+        initialName={personSearch.trim()}
+        onSaved={(person) => {
+          setPersonIds((current) =>
+            current.includes(person.id) ? current : [...current, person.id],
+          );
+          setPersonSearch('');
+        }}
+      />
+    </>
   );
 }

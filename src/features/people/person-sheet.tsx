@@ -16,17 +16,24 @@ export function PersonSheet({
   open,
   onOpenChange,
   person,
+  initialName = '',
+  onSaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   person?: Person | null;
+  /** Prefills the name when a friend is created from the quick-entry sheet. */
+  initialName?: string;
+  onSaved?: (person: Person) => void;
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       {open ? (
         <PersonForm
-          key={person?.id ?? 'new'}
+          key={person?.id ?? `new:${initialName}`}
           person={person ?? null}
+          initialName={initialName}
+          onSaved={onSaved}
           onClose={() => onOpenChange(false)}
         />
       ) : null}
@@ -34,13 +41,24 @@ export function PersonSheet({
   );
 }
 
-function PersonForm({ person, onClose }: { person: Person | null; onClose: () => void }) {
+function PersonForm({
+  person,
+  initialName,
+  onSaved,
+  onClose,
+}: {
+  person: Person | null;
+  initialName: string;
+  onSaved?: (person: Person) => void;
+  onClose: () => void;
+}) {
   const t = useTranslations('people');
   const tCommon = useTranslations('common');
   const tErrors = useTranslations('errors');
   const services = useServices();
   const showError = useErrorToast();
-  const [name, setName] = useState(person?.name ?? '');
+  const [name, setName] = useState(person?.name ?? initialName);
+  const [phone, setPhone] = useState(person?.phone ?? '');
   const [email, setEmail] = useState(person?.email ?? '');
   const [note, setNote] = useState(person?.note ?? '');
   const [color, setColor] = useState(person?.avatarColor ?? 'violet');
@@ -58,24 +76,29 @@ function PersonForm({ person, onClose }: { person: Person | null; onClose: () =>
       toast.error(tErrors('validation'));
       return;
     }
+    if (!trimmedEmail && !phone.replace(/\D/g, '').replace(/^0+/, '')) {
+      toast.error(tErrors('contactRequired'));
+      return;
+    }
     setBusy(true);
     try {
-      if (person) {
-        await services.people.update(person.id, {
-          name: trimmed,
-          email: trimmedEmail || null,
-          note,
-          avatarColor: color,
-        });
-      } else {
-        await services.people.create({
-          name: trimmed,
-          email: trimmedEmail || null,
-          note,
-          avatarColor: color,
-        });
-      }
+      const saved = person
+        ? await services.people.update(person.id, {
+            name: trimmed,
+            phone: phone.trim() || null,
+            email: trimmedEmail || null,
+            note,
+            avatarColor: color,
+          })
+        : await services.people.create({
+            name: trimmed,
+            phone: phone.trim() || null,
+            email: trimmedEmail || null,
+            note,
+            avatarColor: color,
+          });
       toast.success(t('saved'));
+      onSaved?.(saved);
       onClose();
     } catch (error) {
       showError(error);
@@ -106,7 +129,7 @@ function PersonForm({ person, onClose }: { person: Person | null; onClose: () =>
       <div className="grid grid-cols-1 gap-4">
         <div className="flex items-center gap-3">
           <Avatar name={name.trim() || '?'} color={color} size="lg" />
-          <p className="text-sm text-muted-foreground">{t('fields.emailHint')}</p>
+          <p className="text-sm text-muted-foreground">{t('fields.contactHint')}</p>
         </div>
         <Field label={t('fields.name')}>
           {(props) => (
@@ -119,6 +142,20 @@ function PersonForm({ person, onClose }: { person: Person | null; onClose: () =>
             />
           )}
         </Field>
+        <Field label={t('fields.phone')} hint={t('fields.phoneHint')}>
+          {(props) => (
+            <Input
+              {...props}
+              type="tel"
+              inputMode="tel"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              maxLength={32}
+              autoComplete="tel"
+              placeholder="+91 98765 43210"
+            />
+          )}
+        </Field>
         <Field label={t('fields.email')} hint={t('fields.emailHint')}>
           {(props) => (
             <Input
@@ -127,7 +164,7 @@ function PersonForm({ person, onClose }: { person: Person | null; onClose: () =>
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               maxLength={200}
-              autoComplete="off"
+              autoComplete="email"
               placeholder="name@example.com"
             />
           )}

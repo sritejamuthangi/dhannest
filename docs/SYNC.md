@@ -17,7 +17,7 @@ Every record that supports `deletedAt` — accounts, categories, transactions, b
 - **Creations.** If two devices create the same id (default categories, recurring occurrences), creations compete only with each other; any real edit or delete from another device wins.
 - **Conflict resolution.** Concurrent edits of the same field are kept locally until you pick mine/theirs on a conflict screen; the kept value becomes a new edit and wins everywhere. Unresolved conflicts don't block further sync.
 - **Offline tolerance.** Local changes go into a Dexie outbox and upload when online; remote batches download when batches are contiguous per device (missing ones are retried next run).
-- **Deterministic merge.** Applying the same ops in any order, more than once, converges to the same state. Validation happens after merge, so ops from newer app versions are deferred and retried after you update.
+- **Deterministic merge.** Applying the same ops in any order, more than once, converges to the same state. Validation happens after merge, so ops from newer app versions are deferred and retried after you update. Records written by an older app version are parsed with the current schema and stamped with its version before they are stored.
 
 ## Security boundaries
 

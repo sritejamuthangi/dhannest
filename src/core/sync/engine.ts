@@ -4,6 +4,7 @@
  * happens outside IndexedDB transactions; each apply/upload bookkeeping step is one unit of work.
  */
 import {
+  CURRENT_SCHEMA_VERSION,
   ENTITY_NAMES,
   ENTITY_SCHEMAS,
   SETTINGS_ID,
@@ -104,10 +105,16 @@ export function createSyncEngine(deps: SyncEngineDeps) {
     return repositoryFor(repoSet, entity).get(id);
   }
 
-  async function putRecord(repoSet: Repositories, entity: EntityName, value: PlainRecord) {
+  async function putRecord(
+    repoSet: Repositories,
+    entity: EntityName,
+    value: PlainRecord,
+    schemaVersion?: number,
+  ) {
     // Values were validated with the entity's Zod schema by the caller.
-    if (entity === 'settings') await repoSet.settings.put(value as never);
-    else await repositoryFor(repoSet, entity).put(value as never);
+    const record = schemaVersion === undefined ? value : { ...value, schemaVersion };
+    if (entity === 'settings') await repoSet.settings.put(record as never);
+    else await repositoryFor(repoSet, entity).put(record as never);
   }
 
   /** Downloads every batch this device has not applied yet, contiguous per device. */
@@ -205,7 +212,8 @@ export function createSyncEngine(deps: SyncEngineDeps) {
           deferred.push(op);
           continue;
         }
-        await putRecord(rawRepos, op.entity, asRecord(parsed.data));
+        // An older device may still send schema 1 records (no phone): normalize on write.
+        await putRecord(rawRepos, op.entity, asRecord(parsed.data), CURRENT_SCHEMA_VERSION);
         await store.putClocks(op.entity, op.id, result.clocks);
         applied++;
       }
@@ -368,7 +376,13 @@ export function createSyncEngine(deps: SyncEngineDeps) {
             if (value === undefined) delete next[conflict.field];
             else next[conflict.field] = value;
             const parsed = ENTITY_SCHEMAS[conflict.entity].safeParse(next);
-            if (parsed.success) await putRecord(repos, conflict.entity, asRecord(parsed.data));
+            if (parsed.success)
+              await putRecord(
+                repos,
+                conflict.entity,
+                asRecord(parsed.data),
+                CURRENT_SCHEMA_VERSION,
+              );
           }
         }
         await store.removeConflict(conflictId);

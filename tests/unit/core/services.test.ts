@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DomainError, newBase, accountSchema } from '@/core/domain';
+import { CURRENT_SCHEMA_VERSION, DomainError, newBase, accountSchema } from '@/core/domain';
 import {
   balanceWithPerson,
   budgetsForMonth,
@@ -48,6 +48,50 @@ describe('onboarding', () => {
     expect(new Set(categories.map((category) => category.id)).size).toBe(categories.length);
     const cash = await db.accounts.get(DEFAULT_CASH_ACCOUNT_ID);
     expect(cash?.nameKey).toBe('cash');
+  });
+});
+
+describe('friends', () => {
+  it('requires a phone number or email and prevents duplicates after normalization', async () => {
+    const { services } = createTestServices();
+    await onboard(services);
+    await expect(services.people.create({ name: 'Ravi' })).rejects.toMatchObject({
+      code: 'contactRequired',
+    });
+    const ravi = await services.people.create({
+      name: 'Ravi',
+      phone: '09876-54321',
+      email: 'Ravi@Example.com',
+    });
+    expect(ravi.phone).toBe('987654321');
+    expect(ravi.email).toBe('ravi@example.com');
+    await expect(
+      services.people.create({ name: 'Ravi again', email: 'ravi@EXAMPLE.com' }),
+    ).rejects.toMatchObject({ code: 'duplicateEmail' });
+    await expect(
+      services.people.create({ name: 'Ravi again', phone: '0987654321' }),
+    ).rejects.toMatchObject({ code: 'duplicatePhone' });
+    await expect(
+      services.people.create({ name: 'Ravi again', email: 'not-an-email' }),
+    ).rejects.toMatchObject({ code: 'validation' });
+
+    const priya = await services.people.create({ name: 'Priya', email: 'priya@example.com' });
+    await services.people.remove(ravi.id);
+    await expect(
+      services.people.create({ name: 'Ravi again', email: 'ravi@example.com' }),
+    ).resolves.toMatchObject({ name: 'Ravi again' });
+    await expect(
+      services.people.update(priya.id, { phone: null, email: null }),
+    ).rejects.toMatchObject({ code: 'contactRequired' });
+  });
+
+  it('keeps "me" contact-free and stamps records with the current schema', async () => {
+    const { services } = createTestServices();
+    await onboard(services);
+    const me = await services.people.ensureSelf();
+    expect(me.phone).toBeNull();
+    expect(me.email).toBeNull();
+    expect(me.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
   });
 });
 
@@ -255,7 +299,10 @@ describe('shared expenses, settlements and personal reports', () => {
     const { services, tick } = createTestServices();
     await onboard(services);
     const me = await services.people.ensureSelf();
-    const friend = await services.people.create({ name: 'Priya' });
+    const friend = await services.people.create({
+      name: 'Priya',
+      email: 'priya@example.com',
+    });
     const ids = [me.id, friend.id];
     const input = {
       date: '2026-03-10',
@@ -299,7 +346,7 @@ describe('shared expenses, settlements and personal reports', () => {
     const { services, db } = createTestServices();
     await onboard(services);
     const me = await services.people.ensureSelf();
-    const ravi = await services.people.create({ name: 'Ravi' });
+    const ravi = await services.people.create({ name: 'Ravi', email: 'ravi@example.com' });
 
     const dinner = await services.sharedExpenses.create({
       date: '2026-03-10',
@@ -401,7 +448,7 @@ describe('shared expenses, settlements and personal reports', () => {
     const { services } = createTestServices();
     await onboard(services);
     const me = await services.people.ensureSelf();
-    const friend = await services.people.create({ name: 'Ana' });
+    const friend = await services.people.create({ name: 'Ana', email: 'ana@example.com' });
     const usd = await services.accounts.create({ name: 'USD', type: 'bank', currency: 'USD' });
     await expect(
       services.sharedExpenses.create({
@@ -424,8 +471,8 @@ describe('shared expenses, settlements and personal reports', () => {
     const { services, db } = createTestServices();
     await onboard(services);
     const me = await services.people.ensureSelf();
-    const ravi = await services.people.create({ name: 'Ravi' });
-    const priya = await services.people.create({ name: 'Priya' });
+    const ravi = await services.people.create({ name: 'Ravi', email: 'ravi@example.com' });
+    const priya = await services.people.create({ name: 'Priya', email: 'priya@example.com' });
     const trip = await services.people.createGroup({
       name: 'Trip',
       memberIds: [ravi.id, priya.id],

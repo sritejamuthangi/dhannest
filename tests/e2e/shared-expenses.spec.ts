@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { onboardWithSamples } from './helpers';
+import { onboardEmpty, onboardWithSamples } from './helpers';
 
 async function expectShare(page: Page, person: string, paid: string, share: string) {
   const table = page.getByRole('dialog').getByRole('table');
@@ -11,6 +11,35 @@ async function expectShare(page: Page, person: string, paid: string, share: stri
 }
 
 test.describe('shared expenses', () => {
+  test('quick add asks for a phone or email before adding a friend', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await onboardEmpty(page);
+    await page.goto('/en/app/transactions');
+    await page.getByRole('button', { name: 'Add transaction', exact: true }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('textbox', { name: 'Describe it' }).fill('Coffee 100');
+    await dialog.getByRole('switch', { name: 'Split with friends' }).click();
+    await dialog.getByRole('textbox', { name: 'Search or add a person' }).fill('Maya');
+    await dialog.getByRole('button', { name: 'Add “Maya”', exact: true }).click();
+
+    const personDialog = page
+      .getByRole('dialog')
+      .filter({ has: page.getByRole('heading', { name: 'Add person' }) });
+    await personDialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('Add a phone number or email for this friend.')).toBeVisible();
+    await personDialog.getByLabel('Phone', { exact: true }).fill('09876 54321');
+    await personDialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(personDialog).toBeHidden();
+    await expect(
+      dialog.getByRole('button', { name: 'Split with Maya', exact: true }),
+    ).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await page.goto('/en/app/people');
+    await page.getByRole('link', { name: /Maya/ }).click();
+    await expect(page.getByText('987654321')).toBeVisible();
+  });
+
   test('quick add has all four choices, and linked transactions open editable details with Undo', async ({
     page,
   }) => {

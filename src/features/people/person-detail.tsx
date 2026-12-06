@@ -200,6 +200,11 @@ function PersonDetailView({ person }: { person: Person }) {
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-medium text-muted-foreground">{t('yourBalance')}</p>
                 <PersonBalance amounts={view.balance} size="lg" className="mt-0.5" />
+                {person.phone || person.email ? (
+                  <p className="mt-1 truncate text-xs text-muted-foreground">
+                    {[person.phone, person.email].filter(Boolean).join(' · ')}
+                  </p>
+                ) : null}
               </div>
             </div>
 

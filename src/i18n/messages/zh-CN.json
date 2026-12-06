@@ -663,8 +663,11 @@
     "fields": {
       "name": "名称",
       "note": "备注",
-      "email": "Google 账号邮箱",
-      "emailHint": "可选。用于在共享群组中识别。"
+      "phone": "手机号",
+      "phoneHint": "填写邮箱后可不填手机号。",
+      "email": "邮箱",
+      "emailHint": "填写手机号后可不填邮箱。",
+      "contactHint": "添加手机号或邮箱，方便区分不同的朋友。"
     },
     "groups": "群组",
     "friends": "朋友",
@@ -1175,6 +1178,9 @@
     "currencyMismatch": "账户货币必须与支出货币一致。",
     "currencyLocked": "账户有交易后货币不能更改。",
     "nameRequired": "请输入名称。",
+    "contactRequired": "请为这位朋友添加手机号或邮箱。",
+    "duplicatePhone": "另一位朋友已使用这个手机号。",
+    "duplicateEmail": "另一位朋友已使用这个邮箱。",
     "categoryKindMismatch": "该分类与交易类型不匹配。",
     "linkedToSharedExpense": "这是分摊开支的一部分。请在人物中编辑。",
     "linkedToSettlement": "这是由结清记录的。请在人物中编辑。",

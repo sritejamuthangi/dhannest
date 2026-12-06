@@ -217,9 +217,9 @@ export async function loadSampleData(
   await deps.recurring.materializeDue(today);
 
   if (!(await ctx.repos.people.get(SAMPLE_IDS.ravi)))
-    await deps.people.create({ name: t('ravi') }, SAMPLE_IDS.ravi);
+    await deps.people.create({ name: t('ravi'), email: 'ravi@example.com' }, SAMPLE_IDS.ravi);
   if (!(await ctx.repos.people.get(SAMPLE_IDS.priya)))
-    await deps.people.create({ name: t('priya') }, SAMPLE_IDS.priya);
+    await deps.people.create({ name: t('priya'), email: 'priya@example.com' }, SAMPLE_IDS.priya);
   if (!(await ctx.repos.groups.get(SAMPLE_IDS.trip)))
     await deps.people.createGroup(
       {

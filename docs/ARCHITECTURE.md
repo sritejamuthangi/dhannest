@@ -28,7 +28,8 @@ own Google Drive. There is no DhanNest server that stores user data.
 ```
 
 - `src/core/domain` — entity types and Zod schemas. Every record carries `id`, `createdAt`,
-  `updatedAt`, `deletedAt`, `schemaVersion`. Money = integer minor units + ISO 4217 code.
+  `updatedAt`, `deletedAt`, `schemaVersion` (currently 2). Money = integer minor units + ISO 4217
+  code.
 - `src/core/repositories` — repository interfaces (`EntityRepository<T>`), `UnitOfWork`
   (atomic multi-table writes) and `LiveQueryPort` (reactive reads); sync ports
   (`SyncOp`, `SyncStorePort`, `SyncAdapter`, `SyncError`).
