@@ -65,6 +65,10 @@ own Google Drive. There is no DhanNest server that stores user data.
   small and every language is precached.
 - Detail views use query params (`/app/people?person=<id>`) so they stay static and work
   offline.
+- Page changes use React `<ViewTransition>` (`src/components/layout/page-transition.tsx`): the
+  outgoing page fades while the incoming one lifts in, and the shell stays anchored. The active
+  sidebar/tab pill is one shared element (`nav-active`/`tab-active`) that glides between
+  destinations. Browsers without the API, low-end devices and reduced motion switch instantly.
 - Serwist (configurator mode) builds `public/sw.js` **after** `next build` and precaches every
   prerendered route plus static assets. Fonts and other runtime assets use runtime caching.
   `/` offline falls back to a precached launcher that forwards to the last used locale.

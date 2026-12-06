@@ -443,6 +443,77 @@ system fonts cover glyphs offline. (Bundle self-hosted Noto webfonts for guarant
   }
 }
 
+/* ------------------------------------------------------- view transitions */
+
+/* Page changes crossfade with a gentle glass lift; the shell stays anchored. The page is
+   captured as one named snapshot, so the sidebar and tab bar never slide with it. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.app-page-exit) {
+  animation: app-page-out 140ms cubic-bezier(0.3, 0, 0.8, 1) both;
+}
+::view-transition-new(.app-page-enter) {
+  animation: app-page-in 340ms var(--ease-spring) both;
+}
+@keyframes app-page-out {
+  to {
+    opacity: 0;
+    transform: perspective(1200px) translateY(-6px) scale(1.012) rotateX(-1deg);
+    filter: blur(2px);
+  }
+}
+@keyframes app-page-in {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) translateY(10px) scale(0.985) rotateX(1.2deg);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1200px) translateY(0) scale(1) rotateX(0);
+    filter: blur(0);
+  }
+}
+
+/* The active tab is one shared element: it glides between destinations instead of blinking. */
+::view-transition-group(tab-active),
+::view-transition-group(nav-active) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-spring);
+}
+::view-transition-old(tab-active),
+::view-transition-new(tab-active),
+::view-transition-old(nav-active),
+::view-transition-new(nav-active) {
+  animation-duration: 220ms;
+}
+
+/* Low-end devices skip the snapshot animation entirely. */
+html[data-perf='low']::view-transition-old(.app-page-exit),
+html[data-perf='low']::view-transition-new(.app-page-enter),
+html[data-perf='low']::view-transition-group(tab-active),
+html[data-perf='low']::view-transition-group(nav-active) {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+}
+
+/* Reduced motion: skip the snapshot animation. */
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion='full'])::view-transition-old(*),
+  html:not([data-motion='full'])::view-transition-new(*),
+  html:not([data-motion='full'])::view-transition-group(*) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+  }
+}
+html[data-motion='reduced']::view-transition-old(*),
+html[data-motion='reduced']::view-transition-new(*),
+html[data-motion='reduced']::view-transition-group(*) {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+}
+
 /* Reduced motion: system setting or in-app preference. */
 @media (prefers-reduced-motion: reduce) {
   html:not([data-motion='full']) *,

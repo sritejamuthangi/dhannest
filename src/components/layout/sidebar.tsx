@@ -34,6 +34,7 @@ export function Sidebar({
   const openEntry = useUiStore((state) => state.openEntry);
   const setPaletteOpen = useUiStore((state) => state.setPaletteOpen);
   const label = sidebarLabelClass(collapsed);
+  const activeIndex = NAV_ITEMS.findIndex((item) => isActive(pathname, item.href));
   const isCollapsedNow = () =>
     collapsed === null ? !window.matchMedia('(min-width: 1024px)').matches : collapsed;
 
@@ -82,7 +83,11 @@ export function Sidebar({
         </button>
       </div>
 
-      <nav className="mt-4 flex-1 overflow-y-auto px-3">
+      <nav
+        className="mt-4 flex-1 overflow-y-auto px-3"
+        data-testid="sidebar-nav"
+        data-active-index={activeIndex}
+      >
         <ul className="grid gap-1">
           {NAV_ITEMS.map((item) => {
             const active = isActive(pathname, item.href);
@@ -92,12 +97,20 @@ export function Sidebar({
                 aria-current={active ? 'page' : undefined}
                 data-tour={`nav-${item.key}`}
                 className={cn(
-                  'group flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none',
+                  'group relative isolate flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none',
                   active
-                    ? 'bg-primary-soft text-primary'
+                    ? 'text-primary'
                     : 'text-foreground/80 hover:bg-accent hover:text-foreground',
                 )}
               >
+                {active ? (
+                  <span
+                    aria-hidden="true"
+                    data-testid="nav-pill"
+                    className="pointer-events-none absolute inset-0 -z-10 rounded-xl bg-primary-soft shadow-[inset_0_1px_0_oklch(1_0_0/0.18)]"
+                    style={{ viewTransitionName: 'nav-active' }}
+                  />
+                ) : null}
                 <item.icon className="size-5 shrink-0" aria-hidden="true" />
                 <span className={cn('truncate', label)}>{t(item.key)}</span>
               </Link>
