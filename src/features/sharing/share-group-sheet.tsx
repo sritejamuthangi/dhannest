@@ -110,9 +110,9 @@ function ShareGroupBody({ group }: { group: Group }) {
   return (
     <SheetContent
       title={t('title')}
-      description={t('linkBody')}
+      description={tab === 'live' ? t('body') : t('linkBody')}
       footer={
-        link ? (
+        tab === 'live' ? undefined : link ? (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {canShare ? (
               <Button variant="gradient" onClick={() => void share()}>
