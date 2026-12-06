@@ -93,7 +93,7 @@ test.describe('offline', () => {
       display: string;
       icons: { sizes: string; purpose?: string }[];
     };
-    expect(manifest.start_url).toBe('/');
+    expect(manifest.start_url).toBe('/app');
     expect(manifest.display).toBe('standalone');
     expect(
       manifest.icons.some((icon) => icon.sizes === '512x512' && icon.purpose === 'maskable'),

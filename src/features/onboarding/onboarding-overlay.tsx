@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { isCurrencyCode, todayIsoDate, type CurrencyCode } from '@/core/domain';
 import { useAppData } from '@/components/providers/app-data';
 import { LogoMark } from '@/components/brand';
+import { InstallSteps } from '@/components/pwa/install-steps';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Label } from '@/components/ui/form';
 import { Switch } from '@/components/ui/controls';
@@ -18,7 +19,7 @@ import { useSwitchLocale } from '@/components/layout/preference-menus';
 import { cn } from '@/lib/utils';
 
 const DRAFT_KEY = 'dhannest:onboarding-draft';
-const STEPS = 3;
+const STEPS = 4;
 
 interface Draft {
   step: number;
@@ -44,12 +45,14 @@ function weekdayName(locale: string, day: number): string {
 
 /**
  * First-run setup. Shown over the app until `settings.onboardingCompleted` is true. Language,
- * currency, week start, name and optional sample data — everything else gets sensible defaults.
+ * currency, week start, name, optional sample data and installation — everything else gets
+ * sensible defaults.
  */
 export function OnboardingOverlay() {
   const t = useTranslations('onboarding');
   const tCommon = useTranslations('common');
   const tSample = useTranslations('sample');
+  const tPwa = useTranslations('pwa');
   const locale = useLocale() as AppLocale;
   const services = useServices();
   const showError = useErrorToast();
@@ -67,7 +70,7 @@ export function OnboardingOverlay() {
           ? stored.currency
           : (settings.primaryCurrency ?? suggestedCurrency),
       selfName: stored.selfName ?? '',
-      sampleData: stored.sampleData ?? true,
+      sampleData: stored.sampleData ?? false,
       firstDayOfWeek: stored.firstDayOfWeek ?? settings.firstDayOfWeek,
     };
   });
@@ -112,7 +115,10 @@ export function OnboardingOverlay() {
   }
 
   return (
-    <div className="fixed inset-0 z-[80] overflow-y-auto bg-background/75 backdrop-blur-xl">
+    <div
+      data-testid="onboarding"
+      className="fixed inset-0 z-[80] overflow-y-auto bg-background/75 backdrop-blur-xl"
+    >
       <div className="mx-auto flex min-h-full w-full max-w-xl flex-col justify-center px-4 py-8">
         <div className="rounded-3xl glass-strong p-6 depth-float sm:p-8">
           <div className="mb-5 flex items-center justify-between gap-3">
@@ -262,6 +268,20 @@ export function OnboardingOverlay() {
                   {draft.sampleData ? t('sampleOn') : t('sampleOff')}
                 </p>
               </div>
+              <p className="flex items-start gap-2 text-xs text-muted-foreground">
+                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-positive" />
+                {t('privacyNote')}
+              </p>
+            </div>
+          ) : null}
+
+          {draft.step === 3 ? (
+            <div className="grid gap-5">
+              <div className="grid gap-1.5">
+                <h1 className="text-xl font-bold tracking-tight">{tPwa('installTitle')}</h1>
+                <p className="text-sm text-muted-foreground">{tPwa('installBody')}</p>
+              </div>
+              <InstallSteps />
               <p className="flex items-start gap-2 text-xs text-muted-foreground">
                 <ShieldCheck className="mt-0.5 size-4 shrink-0 text-positive" />
                 {t('privacyNote')}

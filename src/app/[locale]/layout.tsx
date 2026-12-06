@@ -3,6 +3,7 @@ import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { RootProviders } from '@/components/providers/root-providers';
+import { StandaloneRedirect } from '@/components/pwa/standalone-redirect';
 import { SITE, absoluteUrl } from '@/config/site';
 import { LOCALE_META } from '@/i18n/config';
 import { pickMessages, SHELL_NAMESPACES } from '@/i18n/messages';
@@ -119,7 +120,10 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
         <NextIntlClientProvider messages={pickMessages(messages, SHELL_NAMESPACES)}>
-          <RootProviders dir={dir}>{children}</RootProviders>
+          <RootProviders dir={dir}>
+            <StandaloneRedirect />
+            {children}
+          </RootProviders>
         </NextIntlClientProvider>
       </body>
     </html>

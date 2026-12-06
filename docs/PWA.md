@@ -27,10 +27,15 @@ language also works offline.
 
 ## Installation and updates
 
-The manifest uses standalone display, 192/512px icons and a maskable 512px icon. Settings
-offers the browser's install prompt when supported, iOS home-screen instructions otherwise,
-and installed status in standalone mode. Regenerate icons with `pnpm icons` after editing
-`public/icons/icon.svg` (requires Playwright Chromium).
+The manifest uses `start_url: '/app'` and standalone display, so an installed app (including the
+Play Store TWA built by PWABuilder) opens the app home, never the landing page. Online the proxy
+adds the user's language; offline the launcher keeps the path. An old home-screen icon that still
+opens a marketing page is redirected to the app home when the app runs in standalone display mode.
+Icons are 192/512px plus a maskable 512px icon. Settings and the last onboarding step show
+platform-specific instructions (Android Chrome ⋮ → Add to Home screen, iPhone Share → Add to Home
+Screen, desktop install icon) and offer the browser's install prompt when it is available.
+Regenerate icons with `pnpm icons` after editing `public/icons/icon.svg` (requires Playwright
+Chromium).
 
 An updated worker waits until the user presses Update in the notification. The accepting
 tab reloads after activation. Other tabs should be reloaded before using new features.

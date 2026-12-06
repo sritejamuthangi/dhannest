@@ -4,8 +4,9 @@ import { SITE } from '@/config/site';
 import { DEFAULT_LOCALE } from '@/i18n/config';
 
 /**
- * Web app manifest. `start_url` is `/`: online, the proxy redirects to the user's language;
- * offline, the service worker serves the launcher, which opens the last used language.
+ * Web app manifest. `start_url` is `/app` so an installed app (including the Play Store TWA)
+ * opens the app home, never the landing page: online, the proxy adds the user's language;
+ * offline, the service worker serves the launcher, which keeps the path.
  */
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const t = await getTranslations({ locale: DEFAULT_LOCALE, namespace: 'meta' });
@@ -15,7 +16,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     name: SITE.name,
     short_name: SITE.name,
     description: t('appDescription'),
-    start_url: '/',
+    start_url: '/app',
     scope: '/',
     display: 'standalone',
     orientation: 'any',
