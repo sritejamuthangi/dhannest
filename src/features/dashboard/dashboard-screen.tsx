@@ -29,6 +29,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { AnimatedNumber } from '@/components/ui/animated-number';
 import { EmptyState, IconTile, Progress } from '@/components/ui/display';
+import { ActivityRow } from '@/features/activity/activity-row';
 import { useFormat } from '@/hooks/use-format';
 import { useLabels } from '@/hooks/use-labels';
 import { useLiveQuery } from '@/hooks/use-live-query';
@@ -42,18 +43,20 @@ export function DashboardScreen() {
   const tBudgets = useTranslations('budgets');
   const tReports = useTranslations('reports');
   const tPeople = useTranslations('people');
+  const tActivity = useTranslations('activity');
   const format = useFormat();
   const labels = useLabels();
   const { settings, accounts, categories, selfIds, self } = useAppData();
   const openEntry = useUiStore((state) => state.openEntry);
   const data = useLiveQuery(async (svc) => {
-    const [transactions, sharedExpenses, settlements, budgets] = await Promise.all([
+    const [transactions, sharedExpenses, settlements, budgets, activity] = await Promise.all([
       svc.repos.transactions.list(),
       svc.repos.sharedExpenses.list(),
       svc.repos.settlements.list(),
       svc.repos.budgets.list(),
+      svc.activity.list({ limit: 6 }),
     ]);
-    return { transactions, sharedExpenses, settlements, budgets };
+    return { transactions, sharedExpenses, settlements, budgets, activity };
   }, []);
 
   const today = todayIsoDate();
@@ -83,7 +86,17 @@ export function DashboardScreen() {
     }).slice(0, 4);
     const shared = owedTotals(balancesWithSelf(selfIds, data.sharedExpenses, data.settlements));
     const recent = sortTransactions(data.transactions).slice(0, 5);
-    return { balances, totals, summary, previous, budgets, breakdown, shared, recent };
+    return {
+      balances,
+      totals,
+      summary,
+      previous,
+      budgets,
+      breakdown,
+      shared,
+      recent,
+      activity: data.activity,
+    };
   }, [data, accounts, categories, selfIds, primary, settings.reportsMode, today]);
 
   const primaryTotal = view?.totals.get(primary) ?? 0;
@@ -304,6 +317,21 @@ export function DashboardScreen() {
                 </ul>
               ) : (
                 <p className="py-2 text-sm text-muted-foreground">{tReports('noData')}</p>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="lg:col-span-5">
+            <CardHeaderLink title={t('recentActivity')} href="/app/activity" label={t('seeAll')} />
+            <CardContent>
+              {view && view.activity.length > 0 ? (
+                <ul className="grid gap-1 md:grid-cols-2 md:gap-x-6">
+                  {view.activity.map((entry) => (
+                    <ActivityRow key={entry.id} entry={entry} />
+                  ))}
+                </ul>
+              ) : (
+                <p className="py-2 text-sm text-muted-foreground">{tActivity('empty')}</p>
               )}
             </CardContent>
           </Card>

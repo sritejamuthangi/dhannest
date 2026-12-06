@@ -17,6 +17,7 @@ import {
   type DeletionReceipt,
   type ServiceContext,
 } from './context';
+import { recordActivity, transactionActivity } from './activity';
 
 export interface TransactionInput {
   type: TransactionType;
@@ -199,7 +200,7 @@ export function createTransactionService(ctx: ServiceContext) {
   async function create(
     input: TransactionInput,
     links: TransactionLinks = {},
-    options: { id?: string; rememberAccount?: boolean } = {},
+    options: { id?: string; rememberAccount?: boolean; activity?: boolean } = {},
   ): Promise<Transaction> {
     return uow.run(async () => {
       const data = await normalize(input);
@@ -212,6 +213,9 @@ export function createTransactionService(ctx: ServiceContext) {
       });
       await repos.transactions.put(tx);
       if (options.rememberAccount !== false) await rememberAccount(tx.accountId);
+      if (options.activity !== false) {
+        await recordActivity(ctx, transactionActivity(tx, 'created'));
+      }
       return tx;
     });
   }
@@ -230,6 +234,7 @@ export function createTransactionService(ctx: ServiceContext) {
       const data = await normalize(input);
       const next = transactionSchema.parse({ ...current, ...data, updatedAt: nowIso(ctx) });
       await repos.transactions.put(next);
+      await recordActivity(ctx, transactionActivity(next, 'updated'));
       return next;
     });
   }
@@ -259,8 +264,9 @@ export function createTransactionService(ctx: ServiceContext) {
   async function remove(id: string): Promise<DeletionReceipt> {
     const receipt = newReceipt(ctx);
     await uow.run(async () => {
-      await getEditable(id);
+      const current = await getEditable(id);
       await softDeleteMany(ctx, receipt, 'transactions', [id]);
+      await recordActivity(ctx, transactionActivity(current, 'deleted'));
     });
     return receipt;
   }
@@ -268,8 +274,12 @@ export function createTransactionService(ctx: ServiceContext) {
   async function removeMany(idsToDelete: readonly string[]): Promise<DeletionReceipt> {
     const receipt = newReceipt(ctx);
     await uow.run(async () => {
-      for (const id of idsToDelete) await getEditable(id);
+      const currents: Transaction[] = [];
+      for (const id of idsToDelete) currents.push(await getEditable(id));
       await softDeleteMany(ctx, receipt, 'transactions', idsToDelete);
+      for (const current of currents) {
+        await recordActivity(ctx, transactionActivity(current, 'deleted'));
+      }
     });
     return receipt;
   }

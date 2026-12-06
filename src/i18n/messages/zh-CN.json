@@ -97,6 +97,7 @@
     "transactions": "交易",
     "add": "添加",
     "people": "人物",
+    "activity": "动态",
     "more": "更多",
     "accounts": "账户",
     "budgets": "预算",
@@ -346,6 +347,7 @@
     "accounts": "账户",
     "budgets": "预算",
     "recent": "最近交易",
+    "recentActivity": "最近动态",
     "seeAll": "查看全部",
     "youOwe": "你欠",
     "owedToYou": "欠你",
@@ -361,6 +363,37 @@
     "backupReminder": "距离上次备份已有一段时间。",
     "backupNow": "立即备份",
     "persistWarning": "浏览器可能在存储不足时清除数据。允许持久化存储或保留备份。"
+  },
+  "activity": {
+    "title": "动态",
+    "subtitle": "此设备上所有添加、修改、删除或恢复的记录。",
+    "empty": "暂无动态",
+    "emptyBody": "添加或修改一笔交易后，它会显示在这里。",
+    "clear": "清除历史",
+    "clearTitle": "清除动态历史？",
+    "clearBody": "只会清除这份列表，你的账户、交易和共享支出保持不变。",
+    "cleared": "动态历史已清除",
+    "filterLabel": "筛选动态",
+    "filters": {
+      "all": "全部",
+      "transactions": "交易",
+      "shared": "共享"
+    },
+    "loadMore": "加载更多",
+    "sharedExpense": "共享支出",
+    "fallbackTitle": "交易",
+    "line": "{action}{entity}",
+    "actions": {
+      "created": "已添加",
+      "updated": "已修改",
+      "deleted": "已删除",
+      "restored": "已恢复"
+    },
+    "entities": {
+      "transactions": "交易",
+      "sharedExpenses": "共享支出",
+      "settlements": "结算"
+    }
   },
   "transactions": {
     "viewDetails": "查看详情",

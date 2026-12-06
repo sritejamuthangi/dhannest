@@ -134,5 +134,6 @@ export interface MaintenancePort {
   purgeDeleted(deletedBefore?: string): Promise<number>;
 }
 
+export * from './activity';
 export * from './drive';
 export * from './sync';

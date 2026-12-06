@@ -1,5 +1,6 @@
 import Dexie, { liveQuery, type Table } from 'dexie';
 import type {
+  ActivityStore,
   LiveQueryPort,
   MaintenancePort,
   Repositories,
@@ -8,10 +9,12 @@ import type {
   UnitOfWork,
 } from '@/core/repositories';
 import { DhanNestDB } from './db';
+import { createDexieActivityStore } from './activity-store';
 import { createDexieRepositories } from './repositories';
 import { createDexieSyncStore } from './sync-store';
 
 export { DB_NAME, DhanNestDB, type MetaRecord } from './db';
+export { createDexieActivityStore } from './activity-store';
 export { createDexieSyncStore } from './sync-store';
 
 export class DexieUnitOfWork implements UnitOfWork {
@@ -100,6 +103,7 @@ export interface LocalAdapters {
   storage: StoragePort;
   maintenance: MaintenancePort;
   syncStore: SyncStorePort;
+  activity: ActivityStore;
 }
 
 export function createLocalAdapters(db: DhanNestDB = new DhanNestDB()): LocalAdapters {
@@ -111,5 +115,6 @@ export function createLocalAdapters(db: DhanNestDB = new DhanNestDB()): LocalAda
     storage: browserStorage,
     maintenance: createDexieMaintenance(db),
     syncStore: createDexieSyncStore(db),
+    activity: createDexieActivityStore(db),
   };
 }

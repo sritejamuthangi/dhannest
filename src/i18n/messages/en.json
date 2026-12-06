@@ -97,6 +97,7 @@
     "transactions": "Transactions",
     "add": "Add",
     "people": "People",
+    "activity": "Activity",
     "more": "More",
     "accounts": "Accounts",
     "budgets": "Budgets",
@@ -346,6 +347,7 @@
     "accounts": "Accounts",
     "budgets": "Budgets",
     "recent": "Recent transactions",
+    "recentActivity": "Recent activity",
     "seeAll": "See all",
     "youOwe": "You owe",
     "owedToYou": "Owed to you",
@@ -361,6 +363,37 @@
     "backupReminder": "It's been a while since your last backup.",
     "backupNow": "Back up now",
     "persistWarning": "Your browser may clear data when storage is low. Allow persistent storage or keep backups."
+  },
+  "activity": {
+    "title": "Activity",
+    "subtitle": "Everything you added, edited, deleted or restored on this device.",
+    "empty": "No activity yet",
+    "emptyBody": "Add or edit a transaction and it will show up here.",
+    "clear": "Clear history",
+    "clearTitle": "Clear activity history?",
+    "clearBody": "This clears only this list. Your accounts, transactions and shared expenses stay exactly as they are.",
+    "cleared": "Activity history cleared",
+    "filterLabel": "Filter activity",
+    "filters": {
+      "all": "All",
+      "transactions": "Transactions",
+      "shared": "Shared"
+    },
+    "loadMore": "Load more",
+    "sharedExpense": "Shared expense",
+    "fallbackTitle": "Transaction",
+    "line": "{action} {entity}",
+    "actions": {
+      "created": "Added",
+      "updated": "Edited",
+      "deleted": "Deleted",
+      "restored": "Restored"
+    },
+    "entities": {
+      "transactions": "transaction",
+      "sharedExpenses": "shared expense",
+      "settlements": "settlement"
+    }
   },
   "transactions": {
     "viewDetails": "View details",

@@ -78,6 +78,11 @@ own Google Drive. There is no DhanNest server that stores user data.
 
 - Persistent data: Dexie tables (accounts, categories, transactions, budgets, recurring rules,
   templates, people, groups, sharedExpenses, settlements, settings, plus sync metadata).
+- Activity history: a device-local, append-only `activity` table (newest 1,000 entries). Services
+  record `created`, `updated`, `deleted` and `restored` actions for transactions, shared expenses
+  and settlements inside the same unit of work, with snapshots of the title, amount, currency and
+  date at that moment. It is deliberately **not** backed up, synced or exported, and sample data
+  never writes to it. Clearing it only removes the list. See `src/core/services/activity.ts`.
 - UI state: Zustand stores (fast-entry sheet, command palette, layout) — never financial data.
 - Reactive reads: `LiveQueryPort` (Dexie `liveQuery` behind an interface) via `useLiveQuery`.
 

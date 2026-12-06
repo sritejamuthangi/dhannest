@@ -1,12 +1,27 @@
-import type { BaseEntity, Clock, IdGenerator } from '@/core/domain';
-import type { CollectionName, Repositories, UnitOfWork } from '@/core/repositories';
+import type {
+  BaseEntity,
+  Clock,
+  IdGenerator,
+  Settlement,
+  SharedExpense,
+  Transaction,
+} from '@/core/domain';
+import type { ActivityStore, CollectionName, Repositories, UnitOfWork } from '@/core/repositories';
 import { repositoryFor } from '@/core/repositories';
+import {
+  recordActivity,
+  settlementActivity,
+  sharedExpenseActivity,
+  transactionActivity,
+} from './activity';
 
 export interface ServiceContext {
   repos: Repositories;
   uow: UnitOfWork;
   clock: Clock;
   ids: IdGenerator;
+  /** Device-local activity history (never backed up or synced). */
+  activity: ActivityStore;
 }
 
 /** What a delete touched, so the UI can offer a 5-second Undo. */
@@ -36,12 +51,26 @@ export async function softDeleteMany(
   }
 }
 
-/** Restores everything in a receipt (Undo). */
+/** Restores everything in a receipt (Undo) and records the restoration in the activity feed. */
 export async function restoreReceipt(ctx: ServiceContext, receipt: DeletionReceipt): Promise<void> {
   const at = nowIso(ctx);
   await ctx.uow.run(async () => {
     for (const item of receipt.items) {
-      await repositoryFor(ctx.repos, item.entity).restore(item.id, at);
+      const repo = repositoryFor(ctx.repos, item.entity);
+      if (!(await repo.restore(item.id, at))) continue;
+      const record = await repo.get(item.id);
+      if (!record) continue;
+      if (item.entity === 'transactions') {
+        const transaction = record as Transaction;
+        // Linked cash entries are restored with their shared expense or settlement.
+        if (!transaction.sharedExpenseId && !transaction.settlementId) {
+          await recordActivity(ctx, transactionActivity(transaction, 'restored'));
+        }
+      } else if (item.entity === 'sharedExpenses') {
+        await recordActivity(ctx, sharedExpenseActivity(record as SharedExpense, 'restored'));
+      } else if (item.entity === 'settlements') {
+        await recordActivity(ctx, settlementActivity(record as Settlement, 'restored'));
+      }
     }
   });
 }

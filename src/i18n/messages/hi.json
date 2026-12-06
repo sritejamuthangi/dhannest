@@ -97,6 +97,7 @@
     "transactions": "लेन-देन",
     "add": "जोड़ें",
     "people": "लोग",
+    "activity": "गतिविधि",
     "more": "और",
     "accounts": "खाते",
     "budgets": "बजट",
@@ -346,6 +347,7 @@
     "accounts": "खाते",
     "budgets": "बजट",
     "recent": "हाल के लेन-देन",
+    "recentActivity": "हाल की गतिविधि",
     "seeAll": "सभी देखें",
     "youOwe": "आपको देना है",
     "owedToYou": "आपको मिलना है",
@@ -361,6 +363,37 @@
     "backupReminder": "आपके पिछले बैकअप को काफ़ी समय हो गया है।",
     "backupNow": "अभी बैकअप लें",
     "persistWarning": "स्टोरेज कम होने पर आपका ब्राउज़र डेटा मिटा सकता है। स्थायी स्टोरेज की अनुमति दें या बैकअप रखें।"
+  },
+  "activity": {
+    "title": "गतिविधि",
+    "subtitle": "इस डिवाइस पर जोड़ी, बदली, हटाई या बहाल की गई हर चीज़।",
+    "empty": "अभी कोई गतिविधि नहीं",
+    "emptyBody": "कोई लेन-देन जोड़ें या बदलें, वह यहाँ दिखेगा।",
+    "clear": "इतिहास साफ़ करें",
+    "clearTitle": "गतिविधि इतिहास साफ़ करें?",
+    "clearBody": "इससे सिर्फ़ यह सूची साफ़ होती है। आपके खाते, लेन-देन और साझा खर्च जैसे हैं वैसे ही रहेंगे।",
+    "cleared": "गतिविधि इतिहास साफ़ हो गया",
+    "filterLabel": "गतिविधि फ़िल्टर करें",
+    "filters": {
+      "all": "सभी",
+      "transactions": "लेन-देन",
+      "shared": "साझा"
+    },
+    "loadMore": "और दिखाएँ",
+    "sharedExpense": "साझा खर्च",
+    "fallbackTitle": "लेन-देन",
+    "line": "{entity} {action}",
+    "actions": {
+      "created": "जोड़ा गया",
+      "updated": "बदला गया",
+      "deleted": "हटाया गया",
+      "restored": "बहाल किया गया"
+    },
+    "entities": {
+      "transactions": "लेन-देन",
+      "sharedExpenses": "साझा खर्च",
+      "settlements": "भुगतान"
+    }
   },
   "transactions": {
     "viewDetails": "विवरण देखें",

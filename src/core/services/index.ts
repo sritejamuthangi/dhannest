@@ -13,6 +13,7 @@ import {
   withSyncRecording,
 } from '@/core/sync';
 import { createAccountService } from './accounts';
+import { createActivityService } from './activity';
 import { createBudgetService } from './budgets';
 import { createCategoryService } from './categories';
 import { restoreReceipt, type DeletionReceipt, type ServiceContext } from './context';
@@ -56,8 +57,10 @@ export function createAppServices(deps: AppServiceDeps) {
     uow: deps.uow,
     clock: deps.clock,
     ids: deps.ids,
+    activity: deps.activity,
   };
   const settings = createSettingsService(ctx);
+  const activity = createActivityService(ctx);
   const accounts = createAccountService(ctx);
   const categories = createCategoryService(ctx);
   const transactions = createTransactionService(ctx);
@@ -76,6 +79,7 @@ export function createAppServices(deps: AppServiceDeps) {
     storage: deps.storage,
     maintenance: deps.maintenance,
     settings,
+    activity,
     accounts,
     categories,
     transactions,
@@ -126,6 +130,7 @@ export function createAppServices(deps: AppServiceDeps) {
 export type AppServices = ReturnType<typeof createAppServices>;
 
 export * from './accounts';
+export * from './activity';
 export * from './budgets';
 export * from './categories';
 export * from './context';

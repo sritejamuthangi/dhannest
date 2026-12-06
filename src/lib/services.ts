@@ -34,6 +34,7 @@ export function getServices(): AppServices {
       drive: createDriveBackupAdapter(google),
       syncStore: adapters.syncStore,
       syncAdapter: createDriveSyncAdapter(google),
+      activity: adapters.activity,
     });
   }
   return instance;

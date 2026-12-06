@@ -2,6 +2,7 @@ import Dexie, { type Table, type Transaction as DexieTransaction } from 'dexie';
 import {
   CURRENT_SCHEMA_VERSION,
   type Account,
+  type ActivityEntry,
   type AppSettings,
   type Budget,
   type Category,
@@ -40,6 +41,8 @@ export interface SyncClockRecord {
  *
  * v2: sync outbox, per-field clocks and conflicts (device-local metadata, no record changes).
  * v3: record schema 2 (people gain an optional phone), stamped on every existing row.
+ * v4: device-local activity history (append-only, never backed up or synced).
+ * v5: monotonic activity sequence for stable ordering within the same millisecond.
  */
 export class DhanNestDB extends Dexie {
   declare accounts: Table<Account, string>;
@@ -54,6 +57,7 @@ export class DhanNestDB extends Dexie {
   declare settlements: Table<Settlement, string>;
   declare settings: Table<AppSettings, string>;
   declare meta: Table<MetaRecord, string>;
+  declare activity: Table<ActivityEntry, string>;
   declare syncOutbox: Table<SyncOp, string>;
   declare syncClocks: Table<SyncClockRecord, string>;
   declare syncConflicts: Table<SyncConflict, string>;
@@ -102,6 +106,19 @@ export class DhanNestDB extends Dexie {
             person.schemaVersion = CURRENT_SCHEMA_VERSION;
             person.phone ??= null;
           });
+      });
+    this.version(4).stores({
+      activity: 'id, createdAt',
+    });
+    this.version(5)
+      .stores({
+        activity: 'id, seq, createdAt',
+      })
+      .upgrade(async (tx) => {
+        const table = tx.table<ActivityEntry>('activity');
+        const rows = await table.orderBy('createdAt').toArray();
+        let seq = 0;
+        for (const row of rows) await table.update(row.id, { seq: ++seq });
       });
   }
 }

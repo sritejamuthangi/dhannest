@@ -2,6 +2,7 @@ import {
   ArrowLeftRight,
   ChartPie,
   Ellipsis,
+  History,
   LayoutDashboard,
   Settings,
   Tags,
@@ -15,6 +16,7 @@ export type NavKey =
   | 'home'
   | 'transactions'
   | 'people'
+  | 'activity'
   | 'accounts'
   | 'budgets'
   | 'reports'
@@ -32,6 +34,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'home', href: '/app', icon: LayoutDashboard },
   { key: 'transactions', href: '/app/transactions', icon: ArrowLeftRight },
   { key: 'people', href: '/app/people', icon: Users },
+  { key: 'activity', href: '/app/activity', icon: History },
   { key: 'accounts', href: '/app/accounts', icon: Wallet },
   { key: 'budgets', href: '/app/budgets', icon: Target },
   { key: 'reports', href: '/app/reports', icon: ChartPie },
@@ -50,7 +53,7 @@ export const TAB_ITEMS: readonly (NavItem | 'add')[] = [
 
 /** Destinations listed on the phone "More" page. */
 export const MORE_ITEMS: readonly NavItem[] = NAV_ITEMS.filter((item) =>
-  ['accounts', 'budgets', 'reports', 'categories', 'settings'].includes(item.key),
+  ['activity', 'accounts', 'budgets', 'reports', 'categories', 'settings'].includes(item.key),
 );
 
 export function isActive(pathname: string, href: string): boolean {

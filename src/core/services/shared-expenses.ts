@@ -23,6 +23,7 @@ import {
   type DeletionReceipt,
   type ServiceContext,
 } from './context';
+import { recordActivity, settlementActivity, sharedExpenseActivity } from './activity';
 import { selfIdsOf } from './people';
 import type { TransactionService } from './transactions';
 
@@ -163,6 +164,7 @@ export function createSharedExpenseService(ctx: ServiceContext, transactions: Tr
   async function create(
     input: SharedExpenseInput,
     id: string = ids.newId(),
+    options: { activity?: boolean } = {},
   ): Promise<SharedExpense> {
     return uow.run(async () => {
       const selfIds = [...(await currentSelfIds())];
@@ -173,6 +175,9 @@ export function createSharedExpenseService(ctx: ServiceContext, transactions: Tr
       });
       await repos.sharedExpenses.put(expense);
       await syncLinkedTransaction(expense);
+      if (options.activity !== false) {
+        await recordActivity(ctx, sharedExpenseActivity(expense, 'created'));
+      }
       return expense;
     });
   }
@@ -190,6 +195,7 @@ export function createSharedExpenseService(ctx: ServiceContext, transactions: Tr
       const next = await build(input, current, retained);
       await repos.sharedExpenses.put(next);
       await syncLinkedTransaction(next);
+      await recordActivity(ctx, sharedExpenseActivity(next, 'updated'));
       return next;
     });
   }
@@ -207,13 +213,17 @@ export function createSharedExpenseService(ctx: ServiceContext, transactions: Tr
         'transactions',
         linked.map((tx: Transaction) => tx.id),
       );
+      await recordActivity(ctx, sharedExpenseActivity(current, 'deleted'));
     });
     return receipt;
   }
 
   /* -------------------------------------------------------------- settlements */
 
-  async function createSettlement(input: SettlementInput): Promise<Settlement> {
+  async function createSettlement(
+    input: SettlementInput,
+    options: { activity?: boolean } = {},
+  ): Promise<Settlement> {
     if (input.fromPersonId === input.toPersonId) throw new DomainError('settlementSamePerson');
     if (!Number.isSafeInteger(input.amount) || input.amount <= 0)
       throw new DomainError('invalidAmount');
@@ -256,6 +266,9 @@ export function createSharedExpenseService(ctx: ServiceContext, transactions: Tr
           );
         }
       }
+      if (options.activity !== false) {
+        await recordActivity(ctx, settlementActivity(settlement, 'created'));
+      }
       return settlement;
     });
   }
@@ -273,6 +286,7 @@ export function createSharedExpenseService(ctx: ServiceContext, transactions: Tr
         'transactions',
         linked.map((tx) => tx.id),
       );
+      await recordActivity(ctx, settlementActivity(current, 'deleted'));
     });
     return receipt;
   }

@@ -320,6 +320,37 @@ export const DEVICE_LOCAL_SETTINGS: readonly (keyof AppSettings)[] = [
   'showFeedbackButton',
 ];
 
+/* ---------------------------------------------------------------- activity */
+
+export const ACTIVITY_ACTIONS = ['created', 'updated', 'deleted', 'restored'] as const;
+export type ActivityAction = (typeof ACTIVITY_ACTIONS)[number];
+
+/** Records the activity feed can describe. The log is device-local, never backed up or synced. */
+export const ACTIVITY_ENTITIES = ['transactions', 'sharedExpenses', 'settlements'] as const;
+export type ActivityEntity = (typeof ACTIVITY_ENTITIES)[number];
+
+/**
+ * One entry in the local activity history. Fields are snapshots taken when the action happened,
+ * so later edits and deletes never rewrite history. `createdAt` is the time of the action.
+ */
+export const activityEntrySchema = baseEntitySchema.extend({
+  /** Monotonic per-device sequence; breaks ties when several actions share a millisecond. */
+  seq: z.int().nonnegative(),
+  action: z.enum(ACTIVITY_ACTIONS),
+  entity: z.enum(ACTIVITY_ENTITIES),
+  entityId: idSchema,
+  /** The note, description or settlement note at the time of the action. */
+  title: shortText(500),
+  amount: nonNegativeMinor.nullable(),
+  currency: currencySchema.nullable(),
+  date: isoDateSchema.nullable(),
+  categoryId: idSchema.nullable(),
+  transactionType: z.enum(TRANSACTION_TYPES).nullable(),
+  groupId: idSchema.nullable(),
+  personIds: z.array(idSchema).max(100),
+});
+export type ActivityEntry = z.infer<typeof activityEntrySchema>;
+
 /* ---------------------------------------------------------------- registry */
 
 export const ENTITY_NAMES = [

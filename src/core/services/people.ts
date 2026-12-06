@@ -16,6 +16,7 @@ import {
   type DeletionReceipt,
   type ServiceContext,
 } from './context';
+import { recordActivity, settlementActivity, sharedExpenseActivity } from './activity';
 
 export interface PersonInput {
   name: string;
@@ -249,6 +250,12 @@ export function createPeopleService(ctx: ServiceContext) {
         'transactions',
         linked.map((tx) => tx.id),
       );
+      for (const expense of expenses) {
+        await recordActivity(ctx, sharedExpenseActivity(expense, 'deleted'));
+      }
+      for (const settlement of settlements) {
+        await recordActivity(ctx, settlementActivity(settlement, 'deleted'));
+      }
     });
     return receipt;
   }

@@ -186,7 +186,10 @@ export function createRecurringService(ctx: ServiceContext, transactions: Transa
    * Creates transactions for every due occurrence up to `today`. Idempotent: occurrence ids are
    * stable, so re-running (or running on two synced devices) never duplicates.
    */
-  async function materializeDue(today: IsoDate): Promise<number> {
+  async function materializeDue(
+    today: IsoDate,
+    options: { activity?: boolean } = {},
+  ): Promise<number> {
     return uow.run(async () => {
       let created = 0;
       const rules = await repos.recurringRules.list();
@@ -211,7 +214,7 @@ export function createRecurringService(ctx: ServiceContext, transactions: Transa
               tags: rule.tags,
             },
             { recurringRuleId: rule.id },
-            { id, rememberAccount: false },
+            { id, rememberAccount: false, activity: options.activity },
           );
           created++;
         }

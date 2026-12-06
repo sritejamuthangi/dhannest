@@ -39,6 +39,7 @@ export function createTestServices(
     ids: cryptoIdGenerator,
     drive,
     syncStore: adapters.syncStore,
+    activity: adapters.activity,
     ...(syncAdapter ? { syncAdapter } : {}),
   });
   return {

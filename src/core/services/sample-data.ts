@@ -164,7 +164,7 @@ export async function loadSampleData(
         tags,
       },
       {},
-      { rememberAccount: false, id: sampleId(`transaction:spend:${daysAgo}`) },
+      { rememberAccount: false, activity: false, id: sampleId(`transaction:spend:${daysAgo}`) },
     );
   }
 
@@ -182,7 +182,7 @@ export async function loadSampleData(
         tags,
       },
       {},
-      { rememberAccount: false, id: sampleId(`transaction:salary:${index}`) },
+      { rememberAccount: false, activity: false, id: sampleId(`transaction:salary:${index}`) },
     );
   }
   if (cash !== SAMPLE_IDS.bank) {
@@ -197,7 +197,7 @@ export async function loadSampleData(
         tags,
       },
       {},
-      { rememberAccount: false, id: sampleId('transaction:atm') },
+      { rememberAccount: false, activity: false, id: sampleId('transaction:atm') },
     );
   }
 
@@ -214,7 +214,7 @@ export async function loadSampleData(
     },
     SAMPLE_IDS.rent,
   );
-  await deps.recurring.materializeDue(today);
+  await deps.recurring.materializeDue(today, { activity: false });
 
   if (!(await ctx.repos.people.get(SAMPLE_IDS.ravi)))
     await deps.people.create({ name: t('ravi'), email: 'ravi@example.com' }, SAMPLE_IDS.ravi);
@@ -248,6 +248,7 @@ export async function loadSampleData(
       ],
     },
     SAMPLE_IDS.dinner,
+    { activity: false },
   );
   await deps.sharedExpenses.create(
     {
@@ -265,6 +266,7 @@ export async function loadSampleData(
       accountId: cash,
     },
     SAMPLE_IDS.movie,
+    { activity: false },
   );
   const tripMembers = [self.id, SAMPLE_IDS.ravi, SAMPLE_IDS.priya];
   await deps.sharedExpenses.create(
@@ -280,6 +282,7 @@ export async function loadSampleData(
       splitInputs: tripMembers.map((personId) => ({ personId, value: 1 })),
     },
     SAMPLE_IDS.hotel,
+    { activity: false },
   );
   await deps.sharedExpenses.create(
     {
@@ -295,6 +298,7 @@ export async function loadSampleData(
       accountId: SAMPLE_IDS.card,
     },
     SAMPLE_IDS.cab,
+    { activity: false },
   );
 
   await deps.budgets.create(

@@ -26,6 +26,8 @@ export interface Formatters {
   percent: (basisPoints: number) => string;
   number: (value: number) => string;
   timestamp: (iso: string) => string;
+  /** Formats an ISO instant in the device's local time zone (activity times, etc.). */
+  instant: (iso: string, options?: Intl.DateTimeFormatOptions) => string;
   relative: (iso: string) => string;
 }
 
@@ -75,6 +77,11 @@ export function useFormat(): Formatters {
         new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
           new Date(iso),
         ),
+      instant: (iso, options) =>
+        new Intl.DateTimeFormat(
+          locale,
+          options ?? { dateStyle: 'medium', timeStyle: 'short' },
+        ).format(new Date(iso)),
       relative: (iso) => {
         const seconds = Math.round((new Date(iso).getTime() - Date.now()) / 1000);
         const abs = Math.abs(seconds);
