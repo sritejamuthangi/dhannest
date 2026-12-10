@@ -33,6 +33,7 @@ export type DomainErrorCode =
   | 'settlementSamePerson'
   | 'groupMemberRequired'
   | 'invalidRecurrence'
+  | 'tooManyLines'
   | 'validation';
 
 export class DomainError extends Error {

@@ -8,13 +8,12 @@ import {
   monthEnd,
   monthKey,
   monthStart,
-  todayIsoDate,
   type CurrencyCode,
   type Transaction,
 } from '@/core/domain';
 import {
   balancesWithSelf,
-  budgetsForMonth,
+  budgetsForDate,
   buildSpendingItems,
   categoryBreakdown,
   computeAccountBalances,
@@ -33,6 +32,7 @@ import { ActivityRow } from '@/features/activity/activity-row';
 import { useFormat } from '@/hooks/use-format';
 import { useLabels } from '@/hooks/use-labels';
 import { useLiveQuery } from '@/hooks/use-live-query';
+import { useToday } from '@/hooks/use-today';
 import { Link } from '@/i18n/navigation';
 import { useUiStore } from '@/lib/stores/ui';
 import { cn } from '@/lib/utils';
@@ -59,7 +59,7 @@ export function DashboardScreen() {
     return { transactions, sharedExpenses, settlements, budgets, activity };
   }, []);
 
-  const today = todayIsoDate();
+  const today = useToday();
   const primary = settings.primaryCurrency;
 
   const view = useMemo(() => {
@@ -74,9 +74,13 @@ export function DashboardScreen() {
       selfIds,
       settings.reportsMode,
     );
-    const summary = summarize(items, primary, monthStart(thisMonth), monthEnd(thisMonth));
+    const summary = summarize(items, primary, monthStart(thisMonth), today);
+    const firstExpense = items
+      .filter((item) => item.currency === primary && item.kind === 'expense' && item.date <= today)
+      .reduce((first, item) => (item.date < first ? item.date : first), today);
+    const totalSpent = summarize(items, primary, firstExpense, today).expense;
     const previous = summarize(items, primary, monthStart(lastMonth), monthEnd(lastMonth));
-    const budgets = budgetsForMonth(data.budgets, thisMonth, items, categories).slice(0, 3);
+    const budgets = budgetsForDate(data.budgets, today, items, categories).slice(0, 3);
     const breakdown = categoryBreakdown(items, {
       currency: primary,
       from: monthStart(thisMonth),
@@ -91,6 +95,8 @@ export function DashboardScreen() {
       balances,
       totals,
       summary,
+      firstExpense,
+      totalSpent,
       previous,
       budgets,
       breakdown,
@@ -136,34 +142,28 @@ export function DashboardScreen() {
         />
         <div className="relative">
           <p className="text-xs font-semibold tracking-wide uppercase opacity-80">
-            {t('totalBalance')}
+            {t('monthSpending')}
           </p>
-          <p className="mt-1 tabular text-4xl font-bold tracking-tight">
+          <p
+            className="mt-1 tabular text-4xl font-bold tracking-tight"
+            data-testid="month-spending"
+          >
             <AnimatedNumber
-              value={primaryTotal}
+              value={view?.summary.expense ?? 0}
               format={(value) => format.money(value, primary, { trimZeroFraction: true })}
             />
           </p>
-          {otherTotals.length ? (
-            <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs font-medium opacity-80">
-              {otherTotals.map(([code, amount]) => (
-                <span key={code} className="tabular">
-                  {format.money(amount, code, { trimZeroFraction: true })}
-                </span>
-              ))}
-            </p>
-          ) : null}
-          <div className="mt-5 grid grid-cols-3 gap-2 border-t border-primary-foreground/20 pt-3">
+          <p className="mt-1 text-xs opacity-80" data-testid="month-range">
+            {format.date(monthStart(monthKey(today)))} – {format.date(today)} ·{' '}
+            {tReports(settings.reportsMode === 'share' ? 'modeShare' : 'modeCash')}
+          </p>
+          <div className="mt-5 grid grid-cols-2 gap-2 border-t border-primary-foreground/20 pt-3">
             <HeroMetric
               label={t('income')}
               value={format.money(view?.summary.income ?? 0, primary, { trimZeroFraction: true })}
             />
             <HeroMetric
-              label={t('expenses')}
-              value={format.money(view?.summary.expense ?? 0, primary, { trimZeroFraction: true })}
-            />
-            <HeroMetric
-              label={t('net')}
+              label={t('monthBalance')}
               value={format.money(view?.summary.net ?? 0, primary, {
                 trimZeroFraction: true,
                 signDisplay: 'exceptZero',
@@ -182,6 +182,41 @@ export function DashboardScreen() {
           ) : null}
         </div>
       </section>
+
+      <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2">
+        <Card className="p-4" data-testid="lifetime-spending">
+          <p className="text-xs font-medium text-muted-foreground">{t('totalSpending')}</p>
+          <p className="mt-1 tabular text-xl font-bold">
+            {format.money(view?.totalSpent ?? 0, primary)}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {format.date(view?.firstExpense ?? today)} – {format.date(today)}
+          </p>
+          <Link
+            href="/app/reports"
+            className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary"
+          >
+            {t('choosePeriod')}
+            <ArrowRight className="ms-1 size-4 rtl:rotate-180" />
+          </Link>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs font-medium text-muted-foreground">{t('accountBalance')}</p>
+          <p className="mt-1 tabular text-xl font-bold">{format.money(primaryTotal, primary)}</p>
+          {otherTotals.map(([code, amount]) => (
+            <p key={code} className="mt-1 tabular text-xs text-muted-foreground">
+              {format.money(amount, code)}
+            </p>
+          ))}
+          <Link
+            href="/app/accounts"
+            className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary"
+          >
+            {t('accounts')}
+            <ArrowRight className="ms-1 size-4 rtl:rotate-180" />
+          </Link>
+        </Card>
+      </div>
 
       {!hasAny ? (
         <EmptyState
@@ -227,7 +262,7 @@ export function DashboardScreen() {
             <CardContent>
               {view && view.budgets.length > 0 ? (
                 <div className="grid gap-3.5">
-                  {view.budgets.map(({ budget, spent, ratio, status }) => {
+                  {view.budgets.map(({ budget, spent, ratio, status, range }) => {
                     const name = budget.categoryId
                       ? labels.category(budget.categoryId)
                       : tBudgets('overall');
@@ -244,6 +279,10 @@ export function DashboardScreen() {
                             {format.percent(ratio)}
                           </span>
                         </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          {tBudgets(`periods.${budget.period}`)} · {format.date(range.from)} –{' '}
+                          {format.date(range.to)}
+                        </p>
                         <Progress value={ratio / 10_000} status={status} label={name} />
                         <p className="text-[11px] text-muted-foreground" dir="auto">
                           {tBudgets('spentOf', {

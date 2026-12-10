@@ -9,6 +9,7 @@ import {
   settingsSchema,
   settlementSchema,
   sharedExpenseSchema,
+  statementSchema,
   templateSchema,
   timestampSchema,
   transactionSchema,
@@ -30,6 +31,8 @@ export const backupDataSchema = z.strictObject({
   groups: z.array(groupSchema.strict()).max(MAX_RECORDS),
   sharedExpenses: z.array(sharedExpenseSchema.strict()).max(MAX_RECORDS),
   settlements: z.array(settlementSchema.strict()).max(MAX_RECORDS),
+  // Absent in schema 3 and older backups; migrated to an empty archive on import.
+  statements: z.array(statementSchema.strict()).max(MAX_RECORDS).default([]),
   settings: z.array(settingsSchema.strict()).max(1),
 });
 export type BackupData = z.infer<typeof backupDataSchema>;
@@ -45,6 +48,7 @@ export const COLLECTIONS = [
   'groups',
   'sharedExpenses',
   'settlements',
+  'statements',
 ] as const;
 
 export const documentSchema = z.strictObject({

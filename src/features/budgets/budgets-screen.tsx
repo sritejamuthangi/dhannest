@@ -3,14 +3,26 @@
 import { MoreHorizontal, Pencil, Plus, Target, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
-import { monthKey, todayIsoDate, type Budget, type MonthKey } from '@/core/domain';
-import { budgetsForMonth, buildSpendingItems, type BudgetProgress } from '@/core/services';
+import {
+  BUDGET_PERIODS,
+  monthStart,
+  todayIsoDate,
+  type Budget,
+  type BudgetPeriod,
+  type IsoDate,
+} from '@/core/domain';
+import {
+  budgetWindow,
+  budgetsForDate,
+  buildSpendingItems,
+  type BudgetProgress,
+} from '@/core/services';
 import { PageHeader } from '@/components/layout/page-header';
 import { useAppData } from '@/components/providers/app-data';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Badge, EmptyState, IconTile, Progress, Skeleton } from '@/components/ui/display';
-import { MonthStepper } from '@/components/ui/month-stepper';
+import { Field, Input, NativeSelect } from '@/components/ui/form';
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/components/ui/overlays';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { useFormat } from '@/hooks/use-format';
@@ -23,7 +35,6 @@ import { BudgetSheet } from './budget-sheet';
 export function BudgetsScreen() {
   const t = useTranslations('budgets');
   const tCommon = useTranslations('common');
-  const tReports = useTranslations('reports');
   const services = useServices();
   const labels = useLabels();
   const { settings, categories, selfIds } = useAppData();
@@ -37,7 +48,8 @@ export function BudgetsScreen() {
     ]);
     return { budgets, transactions, sharedExpenses };
   }, []);
-  const [month, setMonth] = useState<MonthKey>(monthKey(todayIsoDate()));
+  const [date, setDate] = useState<IsoDate>(todayIsoDate());
+  const [period, setPeriod] = useState<'all' | BudgetPeriod>('all');
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<Budget | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Budget | null>(null);
@@ -50,8 +62,10 @@ export function BudgetsScreen() {
       selfIds,
       settings.reportsMode,
     );
-    return budgetsForMonth(data.budgets, month, items, categories);
-  }, [data, selfIds, settings.reportsMode, month, categories]);
+    return budgetsForDate(data.budgets, date, items, categories).filter(
+      (entry) => period === 'all' || entry.budget.period === period,
+    );
+  }, [data, selfIds, settings.reportsMode, date, period, categories]);
 
   function openCreate() {
     setEditing(null);
@@ -86,13 +100,38 @@ export function BudgetsScreen() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <MonthStepper
-          month={month}
-          onChange={setMonth}
-          previousLabel={tReports('previousMonth')}
-          nextLabel={tReports('nextMonth')}
-        />
+      <div className="mb-4 grid min-w-0 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <Field label={t('viewDate')}>
+          {(props) => (
+            <Input
+              {...props}
+              type="date"
+              min="1000-01-01"
+              max="9999-12-31"
+              value={date}
+              onChange={(event) => setDate(event.target.value)}
+            />
+          )}
+        </Field>
+        <Field label={t('period')}>
+          {(props) => (
+            <NativeSelect
+              {...props}
+              value={period}
+              onChange={(event) => setPeriod(event.target.value as BudgetPeriod | 'all')}
+            >
+              <option value="all">{t('allPeriods')}</option>
+              {BUDGET_PERIODS.map((value) => (
+                <option key={value} value={value}>
+                  {t(`periods.${value}`)}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+        </Field>
+        <Button variant="secondary" onClick={() => setDate(todayIsoDate())}>
+          {tCommon('today')}
+        </Button>
       </div>
 
       {progress === undefined ? (
@@ -103,8 +142,8 @@ export function BudgetsScreen() {
       ) : progress.length === 0 ? (
         <EmptyState
           icon={<Target />}
-          title={t('empty')}
-          body={t('emptyBody')}
+          title={data?.budgets.length ? t('noActive') : t('empty')}
+          body={t('emptyPeriodsBody')}
           action={
             <Button variant="gradient" onClick={openCreate}>
               <Plus />
@@ -125,7 +164,17 @@ export function BudgetsScreen() {
         </div>
       )}
 
-      <BudgetSheet open={sheetOpen} onOpenChange={setSheetOpen} budget={editing} />
+      <BudgetSheet
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        budget={editing}
+        date={date || todayIsoDate()}
+        onSaved={(budget) => {
+          if (!budgetWindow(budget, date))
+            setDate(budget.startDate ?? monthStart(budget.startMonth));
+          setPeriod('all');
+        }}
+      />
 
       <ConfirmDialog
         open={deleteTarget !== null}
@@ -160,7 +209,7 @@ function BudgetCard({
   const tCommon = useTranslations('common');
   const labels = useLabels();
   const format = useFormat();
-  const { budget, spent, remaining, ratio, status } = entry;
+  const { budget, spent, remaining, ratio, status, range } = entry;
   const name = budget.categoryId ? labels.category(budget.categoryId) : t('overall');
   const icon = budget.categoryId ? labels.categoryIcon(budget.categoryId) : 'piggy-bank';
   const color = budget.categoryId ? labels.categoryColor(budget.categoryId) : 'indigo';
@@ -168,7 +217,10 @@ function BudgetCard({
     status === 'ok' ? t('statusOk') : status === 'warning' ? t('statusWarning') : t('statusOver');
 
   return (
-    <div className="rounded-2xl border border-border/60 bg-surface/50 p-4">
+    <div
+      data-testid="budget-card"
+      className="min-w-0 rounded-2xl border border-border/60 bg-surface/50 p-4"
+    >
       <div className="flex items-start gap-3">
         <IconTile icon={icon} color={color} />
         <div className="min-w-0 flex-1">
@@ -180,6 +232,9 @@ function BudgetCard({
               {statusLabel}
             </Badge>
           </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {t(`periods.${budget.period}`)} · {format.date(range.from)} – {format.date(range.to)}
+          </p>
           <p className="mt-0.5 text-xs text-muted-foreground" dir="auto">
             {t('spentOf', {
               spent: format.money(spent, budget.currency),

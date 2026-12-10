@@ -1,5 +1,4 @@
 import {
-  monthKey,
   type Budget,
   type Category,
   type IsoDate,
@@ -7,7 +6,7 @@ import {
   type Transaction,
 } from '@/core/domain';
 import {
-  budgetsForMonth,
+  budgetsForDate,
   buildSpendingItems,
   categoryWithDescendants,
   type BudgetProgress,
@@ -45,10 +44,12 @@ export function findBudgetWarning(options: {
     options.selfIds,
     options.mode,
   );
-  const month = monthKey(options.transaction.date);
-  const candidates = budgetsForMonth(options.budgets, month, items, options.categories).filter(
-    (progress) => progress.status !== 'ok',
-  );
+  const candidates = budgetsForDate(
+    options.budgets,
+    options.transaction.date,
+    items,
+    options.categories,
+  ).filter((progress) => progress.status !== 'ok');
   for (const progress of candidates) {
     const budget = progress.budget;
     if (budget.currency !== options.transaction.currency) continue;

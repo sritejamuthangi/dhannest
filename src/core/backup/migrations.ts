@@ -9,6 +9,7 @@ import { documentSchema, type BackupDocument } from './format';
  * losing fields written by a newer app version.
  *
  * v2: people gain an optional phone number (`null` for existing friends).
+ * v3: budgets gain weekly/yearly/custom periods and nullable date bounds; old budgets stay monthly.
  */
 export function migrateDocument(input: unknown): BackupDocument {
   const header = z.object({ schemaVersion: z.int().positive() }).safeParse(input);
@@ -29,7 +30,7 @@ export function migrateDocument(input: unknown): BackupDocument {
       if (record.schemaVersion > CURRENT_SCHEMA_VERSION) throw new BackupError('newerVersion');
     }
   }
-  // Zod defaults already fill new optional fields (people.phone); stamp the version so
+  // Zod defaults fill new fields (people.phone, budget date bounds); stamp the version so
   // `validateData` and the restored database agree on the current schema.
   for (const name of ENTITY_NAMES) {
     for (const record of document.data[name]) record.schemaVersion = CURRENT_SCHEMA_VERSION;

@@ -535,12 +535,36 @@ html[data-motion='reduced'] ::after {
 }
 
 @media print {
+  @page {
+    margin: 14mm;
+  }
   .no-print,
-  .app-backdrop {
+  .app-backdrop,
+  aside,
+  nav,
+  [data-testid='quick-add'],
+  [data-sonner-toaster] {
     display: none !important;
   }
   body {
     background: white !important;
     color: black !important;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  /* Statements print like a bank document, without card chrome or the app shell. */
+  .statement-paper {
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+  .statement-paper thead {
+    display: table-header-group;
+  }
+  .statement-paper tr {
+    break-inside: avoid;
   }
 }

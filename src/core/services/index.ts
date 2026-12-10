@@ -25,6 +25,7 @@ import { createRecurringService } from './recurring';
 import { hasSampleData, loadSampleData, removeSampleData, type Translate } from './sample-data';
 import { createSettingsService } from './settings';
 import { createSharedExpenseService } from './shared-expenses';
+import { createStatementService } from './statements';
 import {
   createLiveGroupService,
   createMemoryLiveGroupStore,
@@ -81,6 +82,7 @@ export function createAppServices(deps: AppServiceDeps) {
   const recurring = createRecurringService(ctx, transactions);
   const people = createPeopleService(ctx);
   const sharedExpenses = createSharedExpenseService(ctx, transactions);
+  const statements = createStatementService(ctx);
   const sampleDeps = { accounts, transactions, people, sharedExpenses, budgets, recurring };
   const onboarding = createOnboardingService(ctx, { ...sampleDeps, settings, categories });
   const sharing = createSharingService(ctx, { sharedExpenses });
@@ -106,6 +108,8 @@ export function createAppServices(deps: AppServiceDeps) {
     recurring,
     people,
     sharedExpenses,
+    /** Saved bank-style report snapshots, printable to PDF from the browser. */
+    statements,
     /** Opt-in group sharing: share links, and live groups through the user's Google Drive. */
     sharing: { ...sharing, live },
     onboarding,
@@ -162,10 +166,12 @@ export * from './quick-entry';
 export * from './recurring';
 export * from './reminders';
 export * from './reports';
+export * from './report-periods';
 export * from './sample-data';
 export * from './settings';
 export * from './shared-expenses';
 export * from './sharing';
 export * from './splits';
+export * from './statements';
 export * from './templates';
 export * from './transactions';

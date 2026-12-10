@@ -18,6 +18,7 @@ import type {
   RecurringRule,
   Settlement,
   SharedExpense,
+  Statement,
   Transaction,
 } from '@/core/domain';
 
@@ -81,6 +82,7 @@ export interface Repositories {
   groups: EntityRepository<Group>;
   sharedExpenses: SharedExpenseRepository;
   settlements: SettlementRepository;
+  statements: EntityRepository<Statement>;
   settings: SettingsRepository;
 }
 

@@ -12,6 +12,7 @@ import {
   type RecurringRule,
   type Settlement,
   type SharedExpense,
+  type Statement,
   type Transaction,
 } from '@/core/domain';
 import type { SyncConflict, SyncOp } from '@/core/repositories';
@@ -43,6 +44,8 @@ export interface SyncClockRecord {
  * v3: record schema 2 (people gain an optional phone), stamped on every existing row.
  * v4: device-local activity history (append-only, never backed up or synced).
  * v5: monotonic activity sequence for stable ordering within the same millisecond.
+ * v6: record schema 3 (weekly/yearly/custom budgets; old monthly budgets keep their bounds).
+ * v7: record schema 4 and the statements table (immutable report snapshots).
  */
 export class DhanNestDB extends Dexie {
   declare accounts: Table<Account, string>;
@@ -55,6 +58,7 @@ export class DhanNestDB extends Dexie {
   declare groups: Table<Group, string>;
   declare sharedExpenses: Table<SharedExpense, string>;
   declare settlements: Table<Settlement, string>;
+  declare statements: Table<Statement, string>;
   declare settings: Table<AppSettings, string>;
   declare meta: Table<MetaRecord, string>;
   declare activity: Table<ActivityEntry, string>;
@@ -119,6 +123,50 @@ export class DhanNestDB extends Dexie {
         const rows = await table.orderBy('createdAt').toArray();
         let seq = 0;
         for (const row of rows) await table.update(row.id, { seq: ++seq });
+      });
+    this.version(6)
+      .stores({})
+      .upgrade(async (tx) => {
+        await stampSchemaVersion(tx, [
+          'accounts',
+          'categories',
+          'transactions',
+          'budgets',
+          'recurringRules',
+          'templates',
+          'people',
+          'groups',
+          'sharedExpenses',
+          'settlements',
+          'settings',
+          'activity',
+        ]);
+        await tx
+          .table<{ startDate?: string | null; endDate?: string | null }>('budgets')
+          .toCollection()
+          .modify((budget) => {
+            budget.startDate ??= null;
+            budget.endDate ??= null;
+          });
+      });
+    this.version(7)
+      .stores({
+        statements: 'id, from, to, generatedAt, updatedAt, deletedAt',
+      })
+      .upgrade(async (tx) => {
+        await stampSchemaVersion(tx, [
+          'accounts',
+          'categories',
+          'transactions',
+          'budgets',
+          'recurringRules',
+          'templates',
+          'people',
+          'groups',
+          'sharedExpenses',
+          'settlements',
+          'settings',
+        ]);
       });
   }
 }

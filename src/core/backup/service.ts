@@ -21,6 +21,7 @@ async function readData(ctx: ServiceContext): Promise<BackupData> {
     groups,
     sharedExpenses,
     settlements,
+    statements,
     settings,
   ] = await Promise.all([
     repos.accounts.list(options),
@@ -33,6 +34,7 @@ async function readData(ctx: ServiceContext): Promise<BackupData> {
     repos.groups.list(options),
     repos.sharedExpenses.list(options),
     repos.settlements.list(options),
+    repos.statements.list(options),
     repos.settings.get(),
   ]);
   return {
@@ -46,6 +48,7 @@ async function readData(ctx: ServiceContext): Promise<BackupData> {
     groups,
     sharedExpenses,
     settlements,
+    statements,
     settings: settings ? [settings] : [],
   };
 }

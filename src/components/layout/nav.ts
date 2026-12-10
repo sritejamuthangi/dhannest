@@ -2,6 +2,7 @@ import {
   ArrowLeftRight,
   ChartPie,
   Ellipsis,
+  FileText,
   History,
   LayoutDashboard,
   Settings,
@@ -20,6 +21,7 @@ export type NavKey =
   | 'accounts'
   | 'budgets'
   | 'reports'
+  | 'statements'
   | 'categories'
   | 'settings'
   | 'more';
@@ -38,6 +40,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'accounts', href: '/app/accounts', icon: Wallet },
   { key: 'budgets', href: '/app/budgets', icon: Target },
   { key: 'reports', href: '/app/reports', icon: ChartPie },
+  { key: 'statements', href: '/app/statements', icon: FileText },
   { key: 'categories', href: '/app/categories', icon: Tags },
   { key: 'settings', href: '/app/settings', icon: Settings },
 ];
@@ -53,7 +56,7 @@ export const TAB_ITEMS: readonly NavItem[] = [
 
 /** Destinations listed on the phone "More" page. */
 export const MORE_ITEMS: readonly NavItem[] = NAV_ITEMS.filter((item) =>
-  ['activity', 'accounts', 'budgets', 'categories', 'settings'].includes(item.key),
+  ['activity', 'accounts', 'budgets', 'statements', 'categories', 'settings'].includes(item.key),
 );
 
 export function isActive(pathname: string, href: string): boolean {

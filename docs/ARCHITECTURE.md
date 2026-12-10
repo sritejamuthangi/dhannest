@@ -28,7 +28,7 @@ own Google Drive. There is no DhanNest server that stores user data.
 ```
 
 - `src/core/domain` — entity types and Zod schemas. Every record carries `id`, `createdAt`,
-  `updatedAt`, `deletedAt`, `schemaVersion` (currently 2). Money = integer minor units + ISO 4217
+  `updatedAt`, `deletedAt`, `schemaVersion` (currently 4). Money = integer minor units + ISO 4217
   code.
 - `src/core/repositories` — repository interfaces (`EntityRepository<T>`), `UnitOfWork`
   (atomic multi-table writes) and `LiveQueryPort` (reactive reads); sync ports
@@ -82,7 +82,8 @@ own Google Drive. There is no DhanNest server that stores user data.
 ## State
 
 - Persistent data: Dexie tables (accounts, categories, transactions, budgets, recurring rules,
-  templates, people, groups, sharedExpenses, settlements, settings, plus sync metadata).
+  templates, people, groups, sharedExpenses, settlements, statements, settings, plus sync
+  metadata).
 - Activity history: a device-local, append-only `activity` table (newest 1,000 entries). Services
   record `created`, `updated`, `deleted` and `restored` actions for transactions, shared expenses
   and settlements inside the same unit of work, with snapshots of the title, amount, currency and
@@ -100,6 +101,28 @@ own Google Drive. There is no DhanNest server that stores user data.
   service worker reads only localized reminder copy from the Cache API — never financial data.
   See `docs/PWA.md`.
 - Reactive reads: `LiveQueryPort` (Dexie `liveQuery` behind an interface) via `useLiveQuery`.
+
+## Money management
+
+- Home leads with spending from the first of the current local month through today. A separate
+  lifetime card shows the first expense date through today; account balances remain running cash
+  balances. The date refreshes at local midnight and when the app regains focus.
+- Reports default to the current month and support calendar years and inclusive custom dates.
+  Summary, category breakdown, trend and CSV use the same range and one currency. Small ranges
+  chart daily totals; longer ranges use month buckets. Current-period daily averages use elapsed
+  calendar days. Both **My share** and **Cash paid** use the same spending rules as budgets.
+- Budgets support anchored seven-day cycles, calendar months, calendar years and one-off custom
+  ranges. The full limit applies to each cycle, including a partial final cycle; it is never
+  prorated or rolled over. The budgets page selects an active date and shows each cycle's exact
+  bounds. Home and entry warnings use the active cycle for today or the entered expense date.
+  Existing monthly budgets retain their limits and start/end months (Dexie v6, record schema 3).
+- Statements are immutable snapshots of one report range: summary totals, expense totals per
+  category and chronological lines, kept in the device-local `statements` table (Dexie v7, record
+  schema 4). Editing or deleting the underlying transactions never changes a saved statement.
+  Reports saves the current range with **Save statement**; `/app/statements?statement=<id>` reopens
+  it, and the print stylesheet plus `window.print()` save it as a PDF without a server or extra
+  font download. Category names resolve in the current language at render time; line descriptions
+  are stored as text.
 
 ## Shared expenses
 

@@ -22,6 +22,8 @@ export interface SpendingItem {
   amount: number;
   currency: CurrencyCode;
   categoryId: string | null;
+  /** Note or shared-expense description; statements keep it as the line description. */
+  title?: string;
 }
 
 /**
@@ -52,6 +54,7 @@ export function buildSpendingItems(
       amount: tx.amount,
       currency: tx.currency,
       categoryId: tx.categoryId,
+      title: tx.note,
     });
   }
   if (mode === 'share') {
@@ -69,6 +72,7 @@ export function buildSpendingItems(
         amount: myShare,
         currency: expense.currency,
         categoryId: expense.categoryId,
+        title: expense.description,
       });
     }
   }

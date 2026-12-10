@@ -210,26 +210,43 @@ describe('portable ZIP backups', () => {
     });
   });
 
-  it('migrates schema 1 backups and gives old friends an empty phone', async () => {
-    const { services } = await fixture(true);
-    const { document } = await exportDocument(services);
-    const legacy = structuredClone(document);
-    legacy.schemaVersion = 1;
-    for (const name of ENTITY_NAMES) {
-      for (const record of legacy.data[name]) record.schemaVersion = 1;
-    }
-    for (const person of legacy.data.people) {
-      delete (person as { phone?: string | null }).phone;
-    }
-    const migrated = await verifyDocument(await resign(legacy));
-    expect(migrated.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
-    expect(migrated.data.people.every((person) => person.phone === null)).toBe(true);
-    for (const name of ENTITY_NAMES) {
+  it.each([1, 2, 3])(
+    'migrates schema %s backups with phone, budget and statement defaults',
+    async (version) => {
+      const { services } = await fixture(true);
+      const { document } = await exportDocument(services);
+      const legacy = structuredClone(document);
+      legacy.schemaVersion = version;
+      for (const name of ENTITY_NAMES) {
+        for (const record of legacy.data[name]) record.schemaVersion = version;
+      }
+      for (const person of legacy.data.people) {
+        delete (person as { phone?: string | null }).phone;
+      }
+      for (const budget of legacy.data.budgets) {
+        delete (budget as { startDate?: string | null }).startDate;
+        delete (budget as { endDate?: string | null }).endDate;
+      }
+      // Statements did not exist before schema 4; older files simply have no archive.
+      delete (legacy.data as { statements?: unknown }).statements;
+      const migrated = await verifyDocument(await resign(legacy));
+      expect(migrated.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+      expect(migrated.data.people.every((person) => person.phone === null)).toBe(true);
+      expect(migrated.data.budgets.length).toBeGreaterThan(0);
       expect(
-        migrated.data[name].every((record) => record.schemaVersion === CURRENT_SCHEMA_VERSION),
+        migrated.data.budgets.every(
+          (budget) =>
+            budget.period === 'monthly' && budget.startDate === null && budget.endDate === null,
+        ),
       ).toBe(true);
-    }
-  });
+      expect(migrated.data.statements).toEqual([]);
+      for (const name of ENTITY_NAMES) {
+        expect(
+          migrated.data[name].every((record) => record.schemaVersion === CURRENT_SCHEMA_VERSION),
+        ).toBe(true);
+      }
+    },
+  );
 });
 
 describe('atomic restore and merge', () => {

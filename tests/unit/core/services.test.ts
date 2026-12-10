@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CURRENT_SCHEMA_VERSION, DomainError, newBase, accountSchema } from '@/core/domain';
 import {
   balanceWithPerson,
-  budgetsForMonth,
+  budgetsForDate,
   buildSpendingItems,
   categoryBreakdown,
   computeAccountBalances,
@@ -572,9 +572,9 @@ describe('budgets, trends and CSV', () => {
       Promise.all([db.transactions.toArray(), db.sharedExpenses.toArray()]).then(([txs, exps]) =>
         buildSpendingItems(txs, exps, selfIds, 'share'),
       );
-    let [progress] = budgetsForMonth(
+    let [progress] = budgetsForDate(
       await db.budgets.toArray(),
-      '2026-03',
+      '2026-03-15',
       await items(),
       await db.categories.toArray(),
     );
@@ -587,18 +587,18 @@ describe('budgets, trends and CSV', () => {
       categoryId: food,
       date: '2026-03-06',
     });
-    [progress] = budgetsForMonth(
+    [progress] = budgetsForDate(
       await db.budgets.toArray(),
-      '2026-03',
+      '2026-03-15',
       await items(),
       await db.categories.toArray(),
     );
     expect(progress?.status).toBe('over');
     expect(progress?.remaining).toBe(-5000);
     expect(
-      budgetsForMonth(
+      budgetsForDate(
         await db.budgets.toArray(),
-        '2026-02',
+        '2026-02-15',
         await items(),
         await db.categories.toArray(),
       ),
@@ -628,16 +628,21 @@ describe('budgets, trends and CSV', () => {
       selfIds,
       'share',
     );
-    const february = budgetsForMonth(
+    const february = budgetsForDate(
       await db.budgets.toArray(),
-      '2026-02',
+      '2026-02-15',
       items,
       await db.categories.toArray(),
     );
     expect(february[0]?.status).toBe('over');
     expect(february[0]?.spent).toBe(60000);
     expect(
-      budgetsForMonth(await db.budgets.toArray(), '2026-03', items, await db.categories.toArray()),
+      budgetsForDate(
+        await db.budgets.toArray(),
+        '2026-03-15',
+        items,
+        await db.categories.toArray(),
+      ),
     ).toHaveLength(0);
   });
 

@@ -7,6 +7,11 @@
 export type IsoDate = string; // YYYY-MM-DD
 export type MonthKey = string; // YYYY-MM
 
+export interface DateRange {
+  from: IsoDate;
+  to: IsoDate;
+}
+
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MONTH_RE = /^(\d{4})-(\d{2})$/;
 

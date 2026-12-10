@@ -1,31 +1,29 @@
 'use client';
 
-import { ChartPie, Download } from 'lucide-react';
+import { ChartPie, Download, FileText } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
-  addMonthsToKey,
   currencyExponent,
   currencyName,
   minorToDecimalString,
-  monthEnd,
   monthKey,
-  monthRange,
-  monthStart,
   todayIsoDate,
   type CurrencyCode,
-  type MonthKey,
 } from '@/core/domain';
 import {
   buildSpendingItems,
   categoryBreakdown,
   currenciesUsed,
-  monthlyTrend,
+  reportRange,
+  reportDayCount,
+  reportTrend,
   summarize,
   toCsv,
   type ReportsMode,
+  type ReportSelection,
 } from '@/core/services';
 import { PageHeader } from '@/components/layout/page-header';
 import { useAppData } from '@/components/providers/app-data';
@@ -33,15 +31,16 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState, IconTile, Skeleton } from '@/components/ui/display';
 import { NativeSelect } from '@/components/ui/form';
-import { MonthStepper } from '@/components/ui/month-stepper';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { useFormat } from '@/hooks/use-format';
 import { useLabels } from '@/hooks/use-labels';
 import { useLiveQuery, useServices } from '@/hooks/use-live-query';
+import { useRouter } from '@/i18n/navigation';
 import { toneColor } from '@/lib/colors';
 import { downloadCsv } from '@/lib/download';
 import { cn } from '@/lib/utils';
+import { ReportPeriodPicker } from './report-period-picker';
 
 const TrendChart = dynamic(() => import('./reports-charts').then((module) => module.TrendChart), {
   ssr: false,
@@ -61,6 +60,7 @@ export function ReportsScreen() {
   const format = useFormat();
   const labels = useLabels();
   const showError = useErrorToast();
+  const router = useRouter();
   const { settings, categories, categoriesById, selfIds } = useAppData();
   const data = useLiveQuery(async (svc) => {
     const [transactions, sharedExpenses] = await Promise.all([
@@ -69,8 +69,14 @@ export function ReportsScreen() {
     ]);
     return { transactions, sharedExpenses };
   }, []);
-  const [month, setMonth] = useState<MonthKey>(monthKey(todayIsoDate()));
+  const today = todayIsoDate();
+  const [selection, setSelection] = useState<ReportSelection>({
+    period: 'monthly',
+    month: monthKey(today),
+  });
+  const range = useMemo(() => reportRange(selection), [selection]);
   const [currency, setCurrency] = useState<CurrencyCode>(settings.primaryCurrency);
+  const [savingStatement, setSavingStatement] = useState(false);
 
   const items = useMemo(
     () =>
@@ -86,41 +92,51 @@ export function ReportsScreen() {
   }, [items, settings.primaryCurrency, currency]);
 
   const summary = useMemo(
-    () => summarize(items, currency, monthStart(month), monthEnd(month)),
-    [items, currency, month],
+    () =>
+      range
+        ? summarize(items, currency, range.from, range.to)
+        : { income: 0, expense: 0, net: 0, count: 0 },
+    [items, currency, range],
   );
 
   const breakdown = useMemo(
     () =>
-      categoryBreakdown(items, {
-        currency,
-        from: monthStart(month),
-        to: monthEnd(month),
-        categories,
-        rollup: true,
-        knownCategoryIds: categoriesById,
-      }),
-    [items, currency, month, categories, categoriesById],
+      range
+        ? categoryBreakdown(items, {
+            currency,
+            ...range,
+            categories,
+            rollup: true,
+            knownCategoryIds: categoriesById,
+          })
+        : [],
+    [items, currency, range, categories, categoriesById],
   );
 
   const trend = useMemo(() => {
-    const months = monthRange(addMonthsToKey(month, -5), month);
-    return monthlyTrend(items, currency, months).map((point) => ({
-      label: format.month(point.month, { month: 'short' }),
-      income: point.income,
-      expense: point.expense,
-    }));
-  }, [items, currency, month, format]);
+    if (!range) return [];
+    return reportTrend(items, currency, range).map((point) => {
+      const label =
+        point.unit === 'day'
+          ? format.date(point.from, { day: 'numeric', month: 'short' })
+          : format.month(monthKey(point.from), { month: 'short', year: 'numeric' });
+      return {
+        label:
+          point.unit === 'month' && monthKey(point.from) !== monthKey(point.to)
+            ? `${label} – ${format.month(monthKey(point.to), { month: 'short', year: 'numeric' })}`
+            : label,
+        income: point.income,
+        expense: point.expense,
+      };
+    });
+  }, [items, currency, range, format]);
 
-  const today = todayIsoDate();
-  const currentMonth = monthKey(today);
-  const dayCount =
-    month === currentMonth ? Number(today.slice(8, 10)) : Number(monthEnd(month).slice(8, 10));
+  const dayCount = range ? reportDayCount(range, today) : 0;
   const dailyAverage = dayCount > 0 ? Math.round(summary.expense / dayCount) : 0;
   const savingsRate =
     summary.income > 0 ? Math.round((summary.net * 10_000) / summary.income) : null;
   const biggest = breakdown[0];
-  const hasMonthData = summary.count > 0;
+  const hasPeriodData = summary.count > 0;
   const hasTrend = trend.some((point) => point.income > 0 || point.expense > 0);
 
   const donutData = breakdown.map((row) => ({
@@ -137,8 +153,38 @@ export function ReportsScreen() {
     }
   }
 
+  async function saveStatement() {
+    if (!range || !hasPeriodData || savingStatement) return;
+    setSavingStatement(true);
+    try {
+      const title =
+        selection.period === 'monthly'
+          ? format.month(selection.month)
+          : selection.period === 'yearly'
+            ? selection.year
+            : `${format.date(range.from)} – ${format.date(range.to)}`;
+      const statement = await services.statements.create({
+        title,
+        from: range.from,
+        to: range.to,
+        currency,
+        mode: settings.reportsMode,
+      });
+      toast.success(t('statementSaved'), {
+        action: {
+          label: t('viewStatement'),
+          onClick: () => router.push(`/app/statements?statement=${statement.id}`),
+        },
+      });
+    } catch (error) {
+      showError(error);
+    } finally {
+      setSavingStatement(false);
+    }
+  }
+
   function exportCsv() {
-    if (breakdown.length === 0) return;
+    if (!range || breakdown.length === 0) return;
     const exponent = currencyExponent(currency);
     const rows: (string | number)[][] = [
       [t('byCategory'), t('expenses'), t('currency')],
@@ -148,7 +194,7 @@ export function ReportsScreen() {
         currency,
       ]),
     ];
-    downloadCsv(`dhannest-report-${month}-${currency}.csv`, toCsv(rows));
+    downloadCsv(`dhannest-report-${range.from}_${range.to}-${currency}.csv`, toCsv(rows));
     toast.success(t('exported'));
   }
 
@@ -157,25 +203,41 @@ export function ReportsScreen() {
       <PageHeader
         title={t('title')}
         actions={
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={breakdown.length === 0}
-            onClick={exportCsv}
-          >
-            <Download />
-            {t('exportCsv')}
-          </Button>
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={!hasPeriodData || savingStatement}
+              onClick={() => void saveStatement()}
+            >
+              <FileText />
+              {t('saveStatement')}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={breakdown.length === 0}
+              onClick={exportCsv}
+            >
+              <Download />
+              {t('exportCsv')}
+            </Button>
+          </>
         }
       />
 
+      <ReportPeriodPicker
+        value={selection}
+        onChange={setSelection}
+        today={today}
+        valid={range !== null}
+      />
+      {range ? (
+        <p className="mb-3 text-sm font-medium" aria-live="polite">
+          {format.date(range.from)} – {format.date(range.to)}
+        </p>
+      ) : null}
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <MonthStepper
-          month={month}
-          onChange={setMonth}
-          previousLabel={t('previousMonth')}
-          nextLabel={t('nextMonth')}
-        />
         <NativeSelect
           aria-label={t('currency')}
           value={currency}
@@ -201,8 +263,8 @@ export function ReportsScreen() {
       </div>
       <p className="mb-4 text-xs text-muted-foreground">{t('modeHint')}</p>
 
-      {!hasMonthData ? (
-        <EmptyState icon={<ChartPie />} title={t('noData')} body={t('noDataBody')} />
+      {!range ? null : !hasPeriodData ? (
+        <EmptyState icon={<ChartPie />} title={t('noData')} body={t('noPeriodDataBody')} />
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -277,7 +339,7 @@ export function ReportsScreen() {
         </Card>
       ) : null}
 
-      {hasMonthData ? (
+      {hasPeriodData ? (
         <Card className="mt-4">
           <CardHeader>
             <CardTitle>{t('byCategory')}</CardTitle>

@@ -80,6 +80,7 @@ export function createDexieMaintenance(db: DhanNestDB): MaintenancePort {
         db.groups,
         db.sharedExpenses,
         db.settlements,
+        db.statements,
       ];
       let purged = 0;
       await db.transaction('rw', tables, async () => {

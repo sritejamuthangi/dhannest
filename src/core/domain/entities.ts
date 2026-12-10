@@ -82,17 +82,42 @@ export type Transaction = z.infer<typeof transactionSchema>;
 
 /* ---------------------------------------------------------------- budgets */
 
-export const budgetSchema = baseEntitySchema.extend({
-  /** null = overall monthly spending budget. */
-  categoryId: idSchema.nullable(),
-  amount: positiveMinor,
-  currency: currencySchema,
-  period: z.literal('monthly'),
-  startMonth: monthKeySchema,
-  endMonth: monthKeySchema.nullable(),
-  /** Warn when spending reaches this percentage. */
-  alertPercent: z.int().min(1).max(100),
-});
+export const BUDGET_PERIODS = ['weekly', 'monthly', 'yearly', 'custom'] as const;
+export type BudgetPeriod = (typeof BUDGET_PERIODS)[number];
+
+export const budgetSchema = baseEntitySchema
+  .extend({
+    /** null = overall spending budget. */
+    categoryId: idSchema.nullable(),
+    amount: positiveMinor,
+    currency: currencySchema,
+    period: z.enum(BUDGET_PERIODS),
+    /** Calendar-month bounds for monthly budgets, retained for older backups. */
+    startMonth: monthKeySchema,
+    endMonth: monthKeySchema.nullable(),
+    /** Inclusive bounds for other periods. Weekly cycles are anchored to startDate. */
+    startDate: isoDateSchema.nullable().default(null),
+    endDate: isoDateSchema.nullable().default(null),
+    /** Warn when spending reaches this percentage. */
+    alertPercent: z.int().min(1).max(100),
+  })
+  .refine(
+    (budget) => {
+      if (budget.period === 'monthly') {
+        return (
+          budget.startDate === null &&
+          budget.endDate === null &&
+          (budget.endMonth === null || budget.endMonth >= budget.startMonth)
+        );
+      }
+      return (
+        budget.startDate !== null &&
+        (budget.endDate === null || budget.endDate >= budget.startDate) &&
+        (budget.period !== 'custom' || budget.endDate !== null)
+      );
+    },
+    { message: 'Invalid budget period', path: ['endDate'] },
+  );
 export type Budget = z.infer<typeof budgetSchema>;
 
 /* ---------------------------------------------------------------- recurring */
@@ -264,6 +289,90 @@ export const settlementSchema = settlementObjectSchema.refine(
 );
 export type Settlement = z.infer<typeof settlementObjectSchema>;
 
+/* ---------------------------------------------------------------- statements */
+
+/** A saved report snapshot is either my share of splits or the cash that actually moved. */
+export const STATEMENT_MODES = ['share', 'cash'] as const;
+export type StatementMode = (typeof STATEMENT_MODES)[number];
+
+/** One printable statement keeps a bounded snapshot so backups and sync stay small. */
+export const MAX_STATEMENT_LINES = 10_000;
+
+export const statementLineSchema = z.object({
+  date: isoDateSchema,
+  /** Note or shared-expense description at the time the statement was generated. */
+  title: shortText(500),
+  categoryId: idSchema.nullable(),
+  kind: z.enum(['expense', 'income']),
+  amount: positiveMinor,
+});
+export type StatementLine = z.infer<typeof statementLineSchema>;
+
+export const statementCategorySchema = z.object({
+  categoryId: idSchema.nullable(),
+  amount: nonNegativeMinor,
+});
+export type StatementCategoryTotal = z.infer<typeof statementCategorySchema>;
+
+/**
+ * An immutable, bank-style statement: a snapshot of one report range that can be reopened and
+ * printed later. Lines, totals and category totals never change when the underlying records do.
+ * Category names are resolved in the current language at render time.
+ */
+export const statementObjectSchema = baseEntitySchema.extend({
+  title: z.string().trim().min(1).max(80),
+  from: isoDateSchema,
+  to: isoDateSchema,
+  currency: currencySchema,
+  mode: z.enum(STATEMENT_MODES),
+  /** When the snapshot was taken (may differ from createdAt after a restore). */
+  generatedAt: timestampSchema,
+  income: nonNegativeMinor,
+  expense: nonNegativeMinor,
+  /** Number of lines, including income and expense. */
+  count: z.int().nonnegative(),
+  /** Expense totals per category, largest first. */
+  categories: z.array(statementCategorySchema).max(500),
+  /** Chronological, one entry per counted transaction or share. */
+  lines: z.array(statementLineSchema).max(MAX_STATEMENT_LINES),
+});
+
+export const statementSchema = statementObjectSchema
+  .refine((statement) => statement.from <= statement.to, {
+    message: 'Statement end must not be before its start',
+    path: ['to'],
+  })
+  .refine((statement) => statement.count === statement.lines.length, {
+    message: 'Statement count must match its lines',
+    path: ['count'],
+  })
+  .refine(
+    (statement) => {
+      let income = 0;
+      let expense = 0;
+      for (const line of statement.lines) {
+        if (line.kind === 'income') income += line.amount;
+        else expense += line.amount;
+      }
+      return statement.income === income && statement.expense === expense;
+    },
+    { message: 'Statement totals must match its lines', path: ['lines'] },
+  )
+  .refine(
+    (statement) => {
+      let total = 0;
+      const seen = new Set<string | null>();
+      for (const category of statement.categories) {
+        if (seen.has(category.categoryId)) return false;
+        seen.add(category.categoryId);
+        total += category.amount;
+      }
+      return total === statement.expense;
+    },
+    { message: 'Category totals must match the expense total', path: ['categories'] },
+  );
+export type Statement = z.infer<typeof statementObjectSchema>;
+
 /* ---------------------------------------------------------------- settings */
 
 export const THEMES = ['system', 'light', 'dark'] as const;
@@ -364,6 +473,7 @@ export const ENTITY_NAMES = [
   'groups',
   'sharedExpenses',
   'settlements',
+  'statements',
   'settings',
 ] as const;
 export type EntityName = (typeof ENTITY_NAMES)[number];
@@ -379,6 +489,7 @@ export interface EntityMap {
   groups: Group;
   sharedExpenses: SharedExpense;
   settlements: Settlement;
+  statements: Statement;
   settings: AppSettings;
 }
 
@@ -394,5 +505,6 @@ export const ENTITY_SCHEMAS = {
   groups: groupSchema,
   sharedExpenses: sharedExpenseSchema,
   settlements: settlementSchema,
+  statements: statementSchema,
   settings: settingsSchema,
 } as const;

@@ -37,7 +37,7 @@ const tooltipStyle = {
   boxShadow: '0 12px 30px -18px oklch(0 0 0 / 0.5)',
 } as const;
 
-/** Income vs expenses over the last months (lazy-loaded with Recharts). */
+/** Income vs expenses inside the selected date range (lazy-loaded with Recharts). */
 export function TrendChart({
   data,
   currency,

@@ -45,7 +45,7 @@ When encrypted:
 
 ```json
 {
-  "schemaVersion": 2,
+  "schemaVersion": 4,
   "appVersion": "0.1.0",
   "exportedAt": "2026-11-30T10:00:00.000Z",
   "data": { ... },
@@ -61,7 +61,7 @@ The document's `data` field holds one array per collection. Every record carries
 
 Collections (all soft-delete aware, deleted included so history survives a restore):
 
-`accounts`, `categories`, `transactions`, `budgets`, `recurringRules`, `templates`, `people`, `groups`, `sharedExpenses`, `settlements`, `settings` (exactly one row, id `00000000-0000-4000-8000-000000000001`).
+`accounts`, `categories`, `transactions`, `budgets`, `recurringRules`, `templates`, `people`, `groups`, `sharedExpenses`, `settlements`, `statements`, `settings` (exactly one row, id `00000000-0000-4000-8000-000000000001`). Statements are saved report snapshots, so they restore as ordinary immutable records.
 
 **Never backed up:** device IDs, access tokens, sync cursors, clocks, IndexedDB metadata. These are device-local and excluded by design.
 
@@ -72,6 +72,7 @@ Collections (all soft-delete aware, deleted included so history survives a resto
 | ZIP archive            | 32 MiB max        |
 | Decompressed data      | 64 MiB max        |
 | Records per collection | 100,000 max       |
+| Lines per statement    | 10,000 max        |
 | Password               | 8–1024 characters |
 
 ## Restore modes
@@ -83,7 +84,7 @@ Restore is **atomic**: all validation, decompression and (optional) decryption h
 
 ## Versioning
 
-`schemaVersion` is `2`. Version 2 adds an optional `people.phone`; older friends keep `phone: null` until edited. Schema 1 documents are migrated on import: every record is stamped with the current version and missing new fields receive their schema defaults. Backups from a newer app version (`formatVersion > 1` in `meta.json`) or containing newer records are rejected as `newerVersion` rather than silently losing fields.
+`schemaVersion` is `4`. Version 2 added an optional `people.phone`; older friends keep `phone: null` until edited. Version 3 adds weekly, yearly and custom budget periods with inclusive `startDate`/`endDate` bounds. Monthly budgets retain `startMonth`/`endMonth` and use null date bounds. Version 4 adds the immutable `statements` archive; a document without it imports with an empty archive. Schema 1–3 documents migrate on import: every record is stamped with the current version and missing new fields receive their schema defaults. Existing monthly limits and tombstones are preserved. Backups from a newer app version (`formatVersion > 1` in `meta.json`) or containing newer records are rejected as `newerVersion` rather than silently losing fields.
 
 When the schema changes, add `this.version(n + 1)` in `src/infrastructure/storage-local/db.ts`, a matching migration in `src/core/backup/migrations.ts`, and stamp incoming sync records in `src/core/sync/engine.ts`.
 

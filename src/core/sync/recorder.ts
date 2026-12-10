@@ -219,6 +219,7 @@ export function withSyncRecording(
     groups: wrapRepository(repos.groups, recorder, uow),
     sharedExpenses: wrapRepository(repos.sharedExpenses, recorder, uow),
     settlements: wrapRepository(repos.settlements, recorder, uow),
+    statements: wrapRepository(repos.statements, recorder, uow),
     settings: wrapSettings(repos.settings, recorder, uow),
   };
 }

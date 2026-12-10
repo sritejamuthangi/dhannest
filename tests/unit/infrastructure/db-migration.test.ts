@@ -60,6 +60,20 @@ describe('IndexedDB migrations', () => {
       isSelf: false,
       email: null,
     });
+    await legacy.table('budgets').put({
+      id: ACCOUNT_ID,
+      createdAt: TIMESTAMP,
+      updatedAt: TIMESTAMP,
+      deletedAt: TIMESTAMP,
+      schemaVersion: 1,
+      period: 'monthly',
+      startMonth: '2026-01',
+      endMonth: '2026-06',
+      categoryId: null,
+      amount: 10000,
+      currency: 'INR',
+      alertPercent: 80,
+    });
     legacy.close();
 
     const db = new DhanNestDB(name);
@@ -68,6 +82,18 @@ describe('IndexedDB migrations', () => {
     const person = await db.people.get(PERSON_ID);
     expect(person?.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
     expect(person?.phone).toBeNull();
+    expect(await db.budgets.get(ACCOUNT_ID)).toMatchObject({
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      period: 'monthly',
+      startMonth: '2026-01',
+      endMonth: '2026-06',
+      startDate: null,
+      endDate: null,
+      deletedAt: TIMESTAMP,
+      amount: 10000,
+    });
+    // Schema 4 adds the statements archive; old databases start with it empty.
+    expect(await db.statements.count()).toBe(0);
     db.close();
   });
 });

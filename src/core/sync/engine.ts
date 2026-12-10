@@ -212,7 +212,7 @@ export function createSyncEngine(deps: SyncEngineDeps) {
           deferred.push(op);
           continue;
         }
-        // An older device may still send schema 1 records (no phone): normalize on write.
+        // Older devices omit phone or budget date bounds: schema defaults normalize on write.
         await putRecord(rawRepos, op.entity, asRecord(parsed.data), CURRENT_SCHEMA_VERSION);
         await store.putClocks(op.entity, op.id, result.clocks);
         applied++;

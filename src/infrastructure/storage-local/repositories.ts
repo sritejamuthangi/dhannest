@@ -178,6 +178,7 @@ export function createDexieRepositories(db: DhanNestDB): Repositories {
     groups: new DexieEntityRepository('groups', db.groups),
     sharedExpenses: new DexieSharedExpenseRepository('sharedExpenses', db.sharedExpenses),
     settlements: new DexieSettlementRepository('settlements', db.settlements),
+    statements: new DexieEntityRepository('statements', db.statements),
     settings: new DexieSettingsRepository(db.settings),
   };
 }
