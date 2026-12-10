@@ -55,11 +55,12 @@ own Google Drive. There is no DhanNest server that stores user data.
   sitemap advertised) and `app/sitemap.ts` (every locale) are generated; `app/opengraph-image.tsx`
   renders a static 1200×630 PNG with `next/og`. Absolute URLs come only from `SITE.url` via
   `absoluteUrl()`.
-- Feedback: `src/features/feedback` (floating button + dialog, respects
-  `settings.showFeedbackButton`); composes the `feedback` template with app version, locale, browser,
+- Feedback: Settings opens the dialog in `src/features/feedback`; composes the `feedback` template with app version, locale, browser,
   platform and install state only — never financial data; copies to clipboard; links to the author's
   LinkedIn and the public GitHub repo. Landing-page footer carries attribution (author, MIT license,
   source, LinkedIn/GitHub).
+- Phone navigation: Home, Transactions, Reports, People and More. A floating **+** opens quick
+  entry for personal or split expenses; Activity, accounts, budgets and Settings live under More.
 - The app (`/[locale]/app/**`) is a client-side experience over IndexedDB. Its server HTML is a
   light shell; full locale messages are loaded from a bundled, hashed JS chunk, so HTML stays
   small and every language is precached.
@@ -87,6 +88,8 @@ own Google Drive. There is no DhanNest server that stores user data.
   and settlements inside the same unit of work, with snapshots of the title, amount, currency and
   date at that moment. It is deliberately **not** backed up, synced or exported, and sample data
   never writes to it. Clearing it only removes the list. See `src/core/services/activity.ts`.
+  Activity dates, times and zone labels use the device's local time zone (independent of currency
+  or app language); day grouping uses calendar arithmetic so daylight-saving changes stay correct.
 - UI state: Zustand stores (fast-entry sheet, command palette, layout) — never financial data.
 - Guided tour: a six-step spotlight tour (`src/features/tour`). It opens once after onboarding via
   a sessionStorage hand-off, remembers completion in the persisted UI store (`tourDone`) and can be

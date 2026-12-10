@@ -22,7 +22,7 @@ export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
   return (
     <textarea
       data-slot="textarea"
-      className={cn(control, 'min-h-20 resize-y py-2.5', className)}
+      className={cn(control, 'min-h-20 resize-y py-2.5 [overflow-wrap:anywhere]', className)}
       {...props}
     />
   );
@@ -31,7 +31,7 @@ export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
 /** Native select: best accessibility and mobile pickers, styled to match. */
 export function NativeSelect({ className, children, ...props }: ComponentProps<'select'>) {
   return (
-    <div className="relative">
+    <div className="relative min-w-0">
       <select
         data-slot="select"
         className={cn(control, 'h-11 appearance-none pe-9 pointer-coarse:h-12', className)}

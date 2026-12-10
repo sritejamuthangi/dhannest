@@ -569,7 +569,9 @@ function ExpenseRow({
           size="sm"
         />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">{expense.description}</p>
+          <p className="text-sm font-semibold [overflow-wrap:anywhere]" dir="auto">
+            {expense.description}
+          </p>
           <p className="mt-0.5 truncate text-xs text-muted-foreground" dir="auto">
             {format.day(expense.date, todayIsoDate(), {
               today: tCommon('today'),
@@ -642,7 +644,12 @@ function SettlementRow({ settlement, onDelete }: { settlement: Settlement; onDel
         <ArrowLeftRight className="size-4" aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">{settlement.note || t('settleUp')}</p>
+        <p
+          className="text-sm font-semibold [overflow-wrap:anywhere] whitespace-pre-wrap"
+          dir="auto"
+        >
+          {settlement.note || t('settleUp')}
+        </p>
         <p className="mt-0.5 truncate text-xs text-muted-foreground" dir="auto">
           {format.day(settlement.date, todayIsoDate(), {
             today: tCommon('today'),

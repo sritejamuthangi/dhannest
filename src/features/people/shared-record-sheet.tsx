@@ -161,7 +161,10 @@ export function SharedRecordSheet({
                   ) : null}
                 </section>
                 {expense.notes ? (
-                  <p className="text-sm break-words whitespace-pre-wrap" dir="auto">
+                  <p
+                    className="min-w-0 text-sm [overflow-wrap:anywhere] whitespace-pre-wrap"
+                    dir="auto"
+                  >
                     {expense.notes}
                   </p>
                 ) : null}

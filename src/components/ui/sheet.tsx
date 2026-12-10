@@ -134,11 +134,11 @@ export function SheetContent({
           ) : (
             <div className="flex items-start gap-3 pb-3">
               <div className="min-w-0 flex-1">
-                <DialogPrimitive.Title className="text-lg font-semibold tracking-tight">
+                <DialogPrimitive.Title className="text-lg font-semibold tracking-tight [overflow-wrap:anywhere]">
                   {title}
                 </DialogPrimitive.Title>
                 {description ? (
-                  <DialogPrimitive.Description className="mt-0.5 text-sm text-muted-foreground">
+                  <DialogPrimitive.Description className="mt-0.5 text-sm [overflow-wrap:anywhere] text-muted-foreground">
                     {description}
                   </DialogPrimitive.Description>
                 ) : null}
@@ -154,7 +154,7 @@ export function SheetContent({
         </div>
         <div
           className={cn(
-            'min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5',
+            'min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 [overflow-wrap:anywhere]',
             bodyClassName,
           )}
         >

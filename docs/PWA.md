@@ -30,7 +30,9 @@ language also works offline.
 The manifest uses `start_url: '/app'` and standalone display, so an installed app (including the
 Play Store TWA built by PWABuilder) opens the app home, never the landing page. Online the proxy
 adds the user's language; offline the launcher keeps the path. An old home-screen icon that still
-opens a marketing page is redirected to the app home when the app runs in standalone display mode.
+opens the landing page is redirected to the app home when the app runs in standalone display mode.
+About and Privacy remain accessible from Settings, both online and offline, with localized links
+back into the app.
 Icons are 192/512px plus a maskable 512px icon. Settings and the last onboarding step show
 platform-specific instructions (Android Chrome ⋮ → Add to Home screen, iPhone Share → Add to Home
 Screen, desktop install icon) and offer the browser's install prompt when it is available.

@@ -4,7 +4,7 @@ import { History, MoreHorizontal, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import type { ActivityEntity, ActivityEntry } from '@/core/domain';
+import { addDays, todayIsoDate, type ActivityEntity, type ActivityEntry } from '@/core/domain';
 import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -26,16 +26,6 @@ const FILTER_ENTITIES: Record<Filter, readonly ActivityEntity[] | undefined> = {
 };
 
 const PAGE_SIZE = 40;
-
-function localDayKey(iso: string): string {
-  return dayKey(new Date(iso));
-}
-
-function dayKey(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
-    date.getDate(),
-  ).padStart(2, '0')}`;
-}
 
 /** Full change history: what was added, edited, deleted or restored, and when. */
 export function ActivityScreen() {
@@ -61,14 +51,14 @@ export function ActivityScreen() {
     if (!filtered) return undefined;
     const byDay = new Map<string, ActivityEntry[]>();
     for (const entry of filtered.slice(0, limit)) {
-      const key = localDayKey(entry.createdAt);
+      const key = todayIsoDate(new Date(entry.createdAt));
       const list = byDay.get(key);
       if (list) list.push(entry);
       else byDay.set(key, [entry]);
     }
     const now = new Date();
-    const today = dayKey(now);
-    const yesterday = dayKey(new Date(now.getTime() - 86_400_000));
+    const today = todayIsoDate(now);
+    const yesterday = addDays(today, -1);
     return [...byDay.entries()].map(([key, items]) => {
       const first = items[0];
       const sameYear = first ? new Date(first.createdAt).getFullYear() === now.getFullYear() : true;

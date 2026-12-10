@@ -311,9 +311,9 @@ export function TransactionsScreen() {
           }
         />
       ) : (
-        <div className="grid gap-4">
+        <div className="grid min-w-0 grid-cols-1 gap-4">
           {groups.map(([date, rows]) => (
-            <section key={date} className="grid gap-1.5">
+            <section key={date} className="grid min-w-0 grid-cols-1 gap-1.5">
               <h2 className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                 {format.day(date, today, {
                   today: tCommon('today'),
@@ -419,7 +419,10 @@ function TransactionRow({
           size="sm"
         />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold">
+          <span
+            className="block text-sm font-semibold [overflow-wrap:anywhere] whitespace-pre-wrap"
+            dir="auto"
+          >
             {transaction.note || categoryName}
           </span>
           <span className="block truncate text-xs text-muted-foreground">

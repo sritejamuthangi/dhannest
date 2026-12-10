@@ -42,18 +42,18 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'settings', href: '/app/settings', icon: Settings },
 ];
 
-/** Phone tab bar: Home, Transactions, [Add], People, More. */
-export const TAB_ITEMS: readonly (NavItem | 'add')[] = [
+/** Phone tab bar: Home, Transactions, Reports, People, More. Add floats above it. */
+export const TAB_ITEMS: readonly NavItem[] = [
   NAV_ITEMS[0] as NavItem,
   NAV_ITEMS[1] as NavItem,
-  'add',
+  NAV_ITEMS[6] as NavItem,
   NAV_ITEMS[2] as NavItem,
   { key: 'more', href: '/app/more', icon: Ellipsis },
 ];
 
 /** Destinations listed on the phone "More" page. */
 export const MORE_ITEMS: readonly NavItem[] = NAV_ITEMS.filter((item) =>
-  ['activity', 'accounts', 'budgets', 'reports', 'categories', 'settings'].includes(item.key),
+  ['activity', 'accounts', 'budgets', 'categories', 'settings'].includes(item.key),
 );
 
 export function isActive(pathname: string, href: string): boolean {

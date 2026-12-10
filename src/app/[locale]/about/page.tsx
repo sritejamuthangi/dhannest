@@ -1,11 +1,12 @@
 import { getTranslations } from 'next-intl/server';
-import Link from 'next/link';
+import { Link } from '@/i18n/navigation';
 import { SITE } from '@/config/site';
 
 /** About page: who builds DhanNest, why it exists, open-source and contact info. */
 export default async function AboutPage() {
   const t = await getTranslations('about');
   const footer = await getTranslations('footer');
+  const common = await getTranslations('common');
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
@@ -61,7 +62,7 @@ export default async function AboutPage() {
           href="/app"
           className="inline-flex min-h-12 items-center rounded-2xl border border-border bg-surface/70 px-6 text-base font-semibold transition-colors hover:bg-accent"
         >
-          Back to app
+          {common('openApp')}
         </Link>
       </div>
     </main>

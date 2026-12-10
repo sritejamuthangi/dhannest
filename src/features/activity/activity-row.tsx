@@ -59,11 +59,29 @@ export function ActivityRow({ entry }: { entry: ActivityEntry }) {
         : format.money(entry.amount, entry.currency);
 
   return (
-    <li className="flex items-center gap-3 py-2.5">
+    <li className="flex min-w-0 items-start gap-3 py-2.5">
       <IconTile icon={icon} color={color} size="sm" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">{title}</p>
-        <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
+        <p
+          className="text-sm font-semibold [overflow-wrap:anywhere] whitespace-pre-wrap"
+          dir="auto"
+        >
+          {title}
+        </p>
+        <p className="text-xs [overflow-wrap:anywhere] text-muted-foreground">{subtitle}</p>
+        <time
+          dateTime={entry.createdAt}
+          title={format.timestamp(entry.createdAt)}
+          className="mt-1 block text-xs text-muted-foreground"
+        >
+          {format.instant(entry.createdAt, {
+            month: 'short',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+            timeZoneName: 'short',
+          })}
+        </time>
       </div>
       <div className="shrink-0 text-end">
         {amount ? (
@@ -81,9 +99,6 @@ export function ActivityRow({ entry }: { entry: ActivityEntry }) {
             {amount}
           </p>
         ) : null}
-        <time dateTime={entry.createdAt} className="block text-[11px] text-muted-foreground">
-          {format.instant(entry.createdAt, { hour: 'numeric', minute: '2-digit' })}
-        </time>
       </div>
     </li>
   );

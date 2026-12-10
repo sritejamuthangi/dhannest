@@ -439,7 +439,9 @@ function RecentRow({ transaction }: { transaction: Transaction }) {
     <li className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-accent/40">
       <IconTile icon={icon} color={color} size="sm" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{title}</p>
+        <p className="text-sm font-medium [overflow-wrap:anywhere] whitespace-pre-wrap" dir="auto">
+          {title}
+        </p>
         <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
       </div>
       <div className="shrink-0 text-end">

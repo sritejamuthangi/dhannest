@@ -63,6 +63,7 @@ const eslintConfig = defineConfig([
     rules: { 'no-console': 'off' },
   },
   globalIgnores([
+    '.github/modernize/.runtime/**',
     '.next/**',
     '.scratch/**',
     'out/**',

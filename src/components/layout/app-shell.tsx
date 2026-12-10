@@ -4,7 +4,6 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 import { useEffect, type ReactNode } from 'react';
 import { AppDataProvider, useAppData } from '@/components/providers/app-data';
-import { FeedbackButton } from '@/features/feedback/feedback-button';
 import { FastEntrySheet } from '@/features/entry/fast-entry-sheet';
 import { OnboardingOverlay } from '@/features/onboarding/onboarding-overlay';
 import { SharedRecordOverlay } from '@/features/people/shared-record-overlay';
@@ -22,6 +21,7 @@ import { BottomTabBar } from './bottom-tab-bar';
 import { CommandPalette } from './command-palette';
 import { rememberLocale } from './preference-menus';
 import { Sidebar } from './sidebar';
+import { QuickAddButton } from './quick-add-button';
 
 const PERSIST_CHECK_KEY = 'dhannest:persist-checked';
 
@@ -125,7 +125,7 @@ function ShellChrome({ children }: { children: ReactNode }) {
         <main
           id="main"
           tabIndex={-1}
-          className="mx-auto w-full max-w-6xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] outline-none md:px-6 md:pb-12 lg:px-8"
+          className="mx-auto w-full max-w-6xl min-w-0 px-4 pb-[calc(10rem+env(safe-area-inset-bottom))] outline-none md:px-6 md:pb-28 lg:px-8"
         >
           {children}
         </main>
@@ -135,7 +135,7 @@ function ShellChrome({ children }: { children: ReactNode }) {
       <FastEntrySheet />
       <SharedRecordOverlay />
       <SharedLinkOverlay />
-      <FeedbackButton />
+      <QuickAddButton />
       <OnboardingGate />
       <GuidedTour />
       <TourGate />

@@ -1,20 +1,15 @@
 'use client';
 
-import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/navigation';
-import { useUiStore } from '@/lib/stores/ui';
 import { cn } from '@/lib/utils';
 import { isActive, TAB_ITEMS } from './nav';
 
-/** Phone navigation: Home, Transactions, Add, People, More (safe-area aware). */
+/** Phone navigation keeps money management and shared expenses one tap away. */
 export function BottomTabBar() {
   const t = useTranslations('nav');
   const pathname = usePathname();
-  const openEntry = useUiStore((state) => state.openEntry);
-  const activeIndex = TAB_ITEMS.findIndex(
-    (item) => item !== 'add' && isActive(pathname, item.href),
-  );
+  const activeIndex = TAB_ITEMS.findIndex((item) => isActive(pathname, item.href));
 
   return (
     <nav
@@ -25,26 +20,6 @@ export function BottomTabBar() {
     >
       <ul className="mx-auto grid max-w-lg grid-cols-5 items-end px-1 pt-1">
         {TAB_ITEMS.map((item) => {
-          if (item === 'add') {
-            return (
-              <li key="add" className="flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => openEntry({})}
-                  aria-label={t('quickAdd')}
-                  data-tour="add"
-                  className={cn(
-                    'relative -mt-5 mb-1 grid size-14 place-items-center overflow-hidden rounded-full text-white transition-transform duration-200 ease-[var(--ease-spring)] active:scale-90',
-                    'bg-[linear-gradient(135deg,var(--primary),var(--primary-2))] shadow-[0_10px_24px_-8px_var(--primary),inset_0_1px_0_oklch(1_0_0/0.35)]',
-                    'focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none',
-                    'platform-android:rounded-2xl',
-                  )}
-                >
-                  <Plus className="size-7" strokeWidth={2.5} aria-hidden="true" />
-                </button>
-              </li>
-            );
-          }
           const active = isActive(pathname, item.href);
           return (
             <li key={item.key}>

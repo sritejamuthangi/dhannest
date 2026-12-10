@@ -159,7 +159,14 @@ function PersonDetailView({ person }: { person: Person }) {
         title={name}
         backHref="/app/people"
         subtitle={
-          person.note ? <span className="block max-w-prose">{person.note}</span> : undefined
+          person.note ? (
+            <span
+              className="block max-w-prose [overflow-wrap:anywhere] whitespace-pre-wrap"
+              dir="auto"
+            >
+              {person.note}
+            </span>
+          ) : undefined
         }
         actions={
           <Menu>
@@ -518,8 +525,13 @@ function LedgerRow({
       >
         {icon}
         <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-1.5">
-            <p className="truncate text-sm font-semibold">{title}</p>
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <p
+              className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere] whitespace-pre-wrap"
+              dir="auto"
+            >
+              {title}
+            </p>
             {group && entry.kind !== 'groupAdjustment' ? (
               <Badge variant="outline" className="h-5 max-w-32 shrink-0 truncate px-2 text-[10px]">
                 {group.name}

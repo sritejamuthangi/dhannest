@@ -1,33 +1,28 @@
 'use client';
 
+import { MessageSquare } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useId } from 'react';
-import { useAppData } from '@/components/providers/app-data';
-import { Switch } from '@/components/ui/controls';
-import { useServices } from '@/hooks/use-live-query';
+import { useId, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { FeedbackDialog } from '@/features/feedback/feedback-dialog';
 import { SettingsRow, SettingsSection } from './settings-ui';
 
-/** Feedback preferences: show or hide the floating feedback button. */
+/** Feedback lives in Settings so the floating action can focus on adding expenses. */
 export function FeedbackSection() {
   const t = useTranslations('settings');
   const tFeedback = useTranslations('feedback');
-  const services = useServices();
-  const { settings } = useAppData();
   const sectionId = useId();
-  const switchId = `${sectionId}-feedback`;
+  const [open, setOpen] = useState(false);
 
   return (
     <SettingsSection id={sectionId} title={t('sections.feedback')}>
-      <SettingsRow label={tFeedback('button')} hint={tFeedback('privacy')} htmlFor={switchId}>
-        <Switch
-          id={switchId}
-          checked={settings.showFeedbackButton}
-          onCheckedChange={(checked) =>
-            void services.settings.update({ showFeedbackButton: checked })
-          }
-          aria-label={tFeedback('button')}
-        />
+      <SettingsRow label={tFeedback('title')} hint={tFeedback('privacy')}>
+        <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
+          <MessageSquare aria-hidden="true" />
+          {tFeedback('button')}
+        </Button>
       </SettingsRow>
+      <FeedbackDialog open={open} onOpenChange={setOpen} />
     </SettingsSection>
   );
 }
