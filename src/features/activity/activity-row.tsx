@@ -1,15 +1,25 @@
 'use client';
 
+import { MoreHorizontal, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ActivityEntry } from '@/core/domain';
 import { useAppData } from '@/components/providers/app-data';
+import { Button } from '@/components/ui/button';
 import { IconTile } from '@/components/ui/display';
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/overlays';
 import { useFormat } from '@/hooks/use-format';
 import { useLabels } from '@/hooks/use-labels';
 import { cn } from '@/lib/utils';
 
 /** One line in the activity feed, shared by the full history and the dashboard card. */
-export function ActivityRow({ entry }: { entry: ActivityEntry }) {
+export function ActivityRow({
+  entry,
+  onDelete,
+}: {
+  entry: ActivityEntry;
+  /** When set, the row offers a confirmed "remove from history" action. */
+  onDelete?: () => void;
+}) {
   const t = useTranslations('activity');
   const tTransactions = useTranslations('transactions');
   const labels = useLabels();
@@ -98,6 +108,26 @@ export function ActivityRow({ entry }: { entry: ActivityEntry }) {
           >
             {amount}
           </p>
+        ) : null}
+        {onDelete ? (
+          <Menu>
+            <MenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="mt-1 text-muted-foreground"
+                aria-label={`${t('remove')}: ${title}`}
+              >
+                <MoreHorizontal />
+              </Button>
+            </MenuTrigger>
+            <MenuContent align="end">
+              <MenuItem destructive onSelect={onDelete}>
+                <Trash2 />
+                {t('remove')}
+              </MenuItem>
+            </MenuContent>
+          </Menu>
         ) : null}
       </div>
     </li>

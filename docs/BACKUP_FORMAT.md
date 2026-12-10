@@ -82,6 +82,10 @@ Collections (all soft-delete aware, deleted included so history survives a resto
 
 Restore is **atomic**: all validation, decompression and (optional) decryption happen before the IndexedDB transaction. If anything fails, no table is touched.
 
+## Legacy dangling people
+
+Older releases could purge a soft-deleted friend even when a live shared expense, settlement, group or quick template still referenced them, which made the backup fail validation (`sharedExpenses.people`). Import and export now heal such data instead of rejecting it: every missing referenced id becomes an anonymous deleted person with no name or contact details. The placeholder keeps history, splits and balances intact, and nothing is renamed or merged.
+
 ## Versioning
 
 `schemaVersion` is `4`. Version 2 added an optional `people.phone`; older friends keep `phone: null` until edited. Version 3 adds weekly, yearly and custom budget periods with inclusive `startDate`/`endDate` bounds. Monthly budgets retain `startMonth`/`endMonth` and use null date bounds. Version 4 adds the immutable `statements` archive; a document without it imports with an empty archive. Schema 1–3 documents migrate on import: every record is stamped with the current version and missing new fields receive their schema defaults. Existing monthly limits and tombstones are preserved. Backups from a newer app version (`formatVersion > 1` in `meta.json`) or containing newer records are rejected as `newerVersion` rather than silently losing fields.

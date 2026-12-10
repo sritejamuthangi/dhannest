@@ -6,6 +6,7 @@ import { SITE } from '@/config/site';
 import { useFormat } from '@/hooks/use-format';
 import { useLabels } from '@/hooks/use-labels';
 import { cn } from '@/lib/utils';
+import { CategoryShareBar, StatementTrend } from './statement-charts';
 
 /**
  * The printable "paper" part of a saved statement. Explicit light colours keep it legible on
@@ -48,9 +49,9 @@ export function StatementDocument({ statement }: { statement: Statement }) {
           label={t('period')}
           value={`${format.date(statement.from)} – ${format.date(statement.to)}`}
         />
-        <Meta label={t('days')} value={t('days', { count: days })} />
+        <Meta label={t('daysLabel')} value={t('days', { count: days })} />
         <Meta label={t('basis')} value={mode} />
-        <Meta label={t('entries')} value={t('entries', { count: statement.count })} />
+        <Meta label={t('entriesLabel')} value={t('entries', { count: statement.count })} />
       </dl>
 
       <section className="mt-4 grid grid-cols-3 gap-3" aria-label={t('net')}>
@@ -66,11 +67,14 @@ export function StatementDocument({ statement }: { statement: Statement }) {
         />
       </section>
 
+      <StatementTrend statement={statement} />
+
       {statement.categories.length > 0 ? (
         <section className="mt-6" aria-label={t('spendingByCategory')}>
           <h3 className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
             {t('spendingByCategory')}
           </h3>
+          <CategoryShareBar statement={statement} label={t('spendingByCategory')} />
           <table className="mt-2 w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-start text-xs font-semibold text-slate-500">

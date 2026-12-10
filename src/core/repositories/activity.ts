@@ -18,5 +18,7 @@ export interface ActivityStore {
   append(entry: ActivityEntry): Promise<void>;
   /** Newest first, trimmed to the most recent `MAX_ACTIVITY_ENTRIES`. */
   list(options?: ActivityListOptions): Promise<ActivityEntry[]>;
+  /** Removes one entry. Returns false when it was already gone. */
+  remove(id: string): Promise<boolean>;
   clear(): Promise<void>;
 }

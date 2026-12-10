@@ -35,6 +35,7 @@ import {
 import { createDriveService, disabledDrivePort } from './drive';
 import { createTemplateService } from './templates';
 import { createTransactionService } from './transactions';
+import { createTrashService } from './trash';
 import type { CurrencyCode, IsoDate } from '@/core/domain';
 import type { BackupExportOptions, RestoreMode } from '@/core/backup/format';
 
@@ -83,6 +84,7 @@ export function createAppServices(deps: AppServiceDeps) {
   const people = createPeopleService(ctx);
   const sharedExpenses = createSharedExpenseService(ctx, transactions);
   const statements = createStatementService(ctx);
+  const trash = createTrashService(ctx, deps.maintenance);
   const sampleDeps = { accounts, transactions, people, sharedExpenses, budgets, recurring };
   const onboarding = createOnboardingService(ctx, { ...sampleDeps, settings, categories });
   const sharing = createSharingService(ctx, { sharedExpenses });
@@ -108,8 +110,10 @@ export function createAppServices(deps: AppServiceDeps) {
     recurring,
     people,
     sharedExpenses,
-    /** Saved bank-style report snapshots, printable to PDF from the browser. */
+    /** Saved report snapshots, printable or saved as PDF from the browser. */
     statements,
+    /** Recently deleted records: review, restore, and 30-day retention. */
+    trash,
     /** Opt-in group sharing: share links, and live groups through the user's Google Drive. */
     sharing: { ...sharing, live },
     onboarding,

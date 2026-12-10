@@ -88,7 +88,9 @@ own Google Drive. There is no DhanNest server that stores user data.
   record `created`, `updated`, `deleted` and `restored` actions for transactions, shared expenses
   and settlements inside the same unit of work, with snapshots of the title, amount, currency and
   date at that moment. It is deliberately **not** backed up, synced or exported, and sample data
-  never writes to it. Clearing it only removes the list. See `src/core/services/activity.ts`.
+  never writes to it. Removing an entry only removes that line, and clearing it asks the user to
+  type `clear`; neither action touches accounts, transactions or shared expenses. See
+  `src/core/services/activity.ts`.
   Activity dates, times and zone labels use the device's local time zone (independent of currency
   or app language); day grouping uses calendar arithmetic so daylight-saving changes stay correct.
 - UI state: Zustand stores (fast-entry sheet, command palette, layout) — never financial data.
@@ -116,13 +118,20 @@ own Google Drive. There is no DhanNest server that stores user data.
   prorated or rolled over. The budgets page selects an active date and shows each cycle's exact
   bounds. Home and entry warnings use the active cycle for today or the entered expense date.
   Existing monthly budgets retain their limits and start/end months (Dexie v6, record schema 3).
-- Statements are immutable snapshots of one report range: summary totals, expense totals per
-  category and chronological lines, kept in the device-local `statements` table (Dexie v7, record
-  schema 4). Editing or deleting the underlying transactions never changes a saved statement.
-  Reports saves the current range with **Save statement**; `/app/statements?statement=<id>` reopens
-  it, and the print stylesheet plus `window.print()` save it as a PDF without a server or extra
-  font download. Category names resolve in the current language at render time; line descriptions
-  are stored as text.
+- Soft-deleted records are recoverable from **Settings → Recently deleted** for 30 days, with
+  their type and deletion date. Restoring a shared expense or settlement also restores its linked
+  cash entry. A daily check purges older tombstones; the adapter never removes a tombstone that a
+  live record still references, so history and backups stay valid.
+- Statements are immutable snapshots of one report range: income/expense trend, category share,
+  summary totals, expense totals per category and chronological lines, kept in the device-local
+  `statements` table (Dexie v7, record schema 4). Editing or deleting the underlying transactions
+  never changes a saved statement. Reports saves the current range with **Save statement**;
+  `/app/statements?statement=<id>` reopens it. Once a month the app shell saves the last 12
+  completed months that have entries and no statement yet (deleted months stay deleted). **Save as
+  PDF** generates a real PDF in the browser with lazily loaded `jspdf` + `html2canvas-pro`, with
+  the print stylesheet and `window.print()` as a fallback, so installed and mobile PWAs never
+  depend on a server. Category names resolve in the current language at render time; line
+  descriptions are stored as text.
 
 ## Shared expenses
 

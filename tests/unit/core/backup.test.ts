@@ -166,12 +166,6 @@ describe('portable ZIP backups', () => {
       },
     ],
     [
-      'missing person',
-      (doc: BackupDocument) => {
-        doc.data.groups[0]!.memberIds.push(crypto.randomUUID());
-      },
-    ],
-    [
       'invalid split inputs',
       (doc: BackupDocument) => {
         doc.data.sharedExpenses[0]!.splitInputs = [];
@@ -196,6 +190,27 @@ describe('portable ZIP backups', () => {
     await expect(verifyDocument(await resign(document))).rejects.toMatchObject({
       code: 'validation',
     });
+  });
+
+  it('repairs people missing from backups and databases damaged by the old purge', async () => {
+    const { services, db } = await fixture();
+    const { document } = await exportDocument(services);
+    const missingId = SAMPLE_IDS.ravi;
+    document.data.people = document.data.people.filter((person) => person.id !== missingId);
+    const healed = await verifyDocument(await resign(document));
+    expect(healed.data.people.find((person) => person.id === missingId)).toMatchObject({
+      id: missingId,
+      name: '',
+      isSelf: false,
+      deletedAt: document.exportedAt,
+    });
+
+    // A local database damaged the same way exports a tombstone placeholder, not an error.
+    await db.people.delete(missingId);
+    const exported = await exportDocument(services);
+    expect(
+      exported.document.data.people.find((person) => person.id === missingId)?.deletedAt,
+    ).not.toBeNull();
   });
 
   it('rejects future schemas instead of silently dropping data', async () => {

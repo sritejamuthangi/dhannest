@@ -41,13 +41,25 @@ test('activity history shows what was added, edited, deleted and can be cleared'
   await expect(page.getByText('Deleted transaction', { exact: true })).toBeVisible();
   await expect(page.locator('time')).toHaveCount(3);
 
-  // Clearing the list asks for confirmation and leaves financial records alone.
-  await page.getByRole('button', { name: 'More', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Clear history', exact: true }).click();
+  // Remove one line from the device-local history (financial records are untouched).
+  await page
+    .getByRole('button', { name: 'Remove entry: Coffee with Ravi', exact: true })
+    .first()
+    .click();
+  await page.getByRole('menuitem', { name: 'Remove entry', exact: true }).click();
   await page
     .getByRole('alertdialog')
-    .getByRole('button', { name: 'Clear history', exact: true })
+    .getByRole('button', { name: 'Remove entry', exact: true })
     .click();
+  await expect(page.getByText('Activity entry removed', { exact: true })).toBeVisible();
+  await expect(page.locator('time')).toHaveCount(2);
+
+  // Clearing the list asks for a typed confirmation and leaves financial records alone.
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Clear history', exact: true }).click();
+  const clearDialog = page.getByRole('alertdialog');
+  await clearDialog.getByLabel('Type clear to confirm', { exact: true }).fill('clear');
+  await clearDialog.getByRole('button', { name: 'Clear history', exact: true }).click();
   await expect(page.getByText('No activity yet', { exact: true })).toBeVisible();
   await expect(page.getByText('Activity history cleared', { exact: true })).toBeVisible();
 });

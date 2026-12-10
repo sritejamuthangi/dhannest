@@ -48,7 +48,7 @@ export const LOCALE_META: Record<AppLocale, LocaleMeta> = {
     status: 'complete',
     ogLocale: 'en_US',
     script: 'latin',
-    region: 'US',
+    region: 'IN',
   },
   te: {
     nativeName: 'తెలుగు',

@@ -8,7 +8,9 @@ import { FastEntrySheet } from '@/features/entry/fast-entry-sheet';
 import { OnboardingOverlay } from '@/features/onboarding/onboarding-overlay';
 import { SharedRecordOverlay } from '@/features/people/shared-record-overlay';
 import { ReminderRunner } from '@/features/reminders/reminder-runner';
+import { RetentionRunner } from '@/features/settings/retention-runner';
 import { SharedLinkOverlay } from '@/features/sharing/shared-link-overlay';
+import { MonthlyStatements } from '@/features/statements/monthly-statements';
 import { GuidedTour, TourGate } from '@/features/tour/guided-tour';
 import { useHotkeys } from '@/hooks/use-hotkeys';
 import { useServices } from '@/hooks/use-live-query';
@@ -140,6 +142,8 @@ function ShellChrome({ children }: { children: ReactNode }) {
       <GuidedTour />
       <TourGate />
       <ReminderRunner />
+      <MonthlyStatements />
+      <RetentionRunner />
       <PreferenceSync />
       <StoragePersistence />
     </div>

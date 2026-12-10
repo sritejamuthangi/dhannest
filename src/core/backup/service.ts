@@ -4,6 +4,7 @@ import { decodeBackup, encodeBackup, verifyDocument } from './archive';
 import { BackupError } from './errors';
 import { COLLECTIONS, type BackupData, type BackupExportOptions, type RestoreMode } from './format';
 import { mergeData } from './merge';
+import { repairMissingPeople } from './repair';
 import { validateData } from './validate';
 
 /** Called inside the unit of work: all tables reflect one consistent point in time. */
@@ -56,8 +57,14 @@ async function readData(ctx: ServiceContext): Promise<BackupData> {
 export function createBackupService(ctx: ServiceContext) {
   return {
     async export(options: BackupExportOptions) {
-      const data = await ctx.uow.run(() => readData(ctx));
       const exportedAt = ctx.clock.now().toISOString();
+      const data = await ctx.uow.run(async () => {
+        const current = await readData(ctx);
+        // Heal databases damaged by an older purge before they are written to an archive.
+        const added = repairMissingPeople(current, exportedAt);
+        if (added.length) await ctx.repos.people.bulkPut(added);
+        return current;
+      });
       const bytes = await encodeBackup(data, exportedAt, options);
       return { bytes, exportedAt, filename: `dhannest-${exportedAt.replace(/[:.]/g, '-')}.zip` };
     },
@@ -69,6 +76,7 @@ export function createBackupService(ctx: ServiceContext) {
       await ctx.uow.run(async () => {
         const data =
           mode === 'merge' ? mergeData(await readData(ctx), document.data) : document.data;
+        repairMissingPeople(data, document.exportedAt);
         validateData(data);
         // No async crypto/network work here: a failure rolls back every table together.
         for (const name of COLLECTIONS) {

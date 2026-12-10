@@ -243,10 +243,12 @@ function BudgetForm({
                   ? 'fields.startYear'
                   : 'fields.startDate',
             )}
+            className="min-w-0"
           >
             {(props) => (
               <Input
                 {...props}
+                className="max-w-full min-w-0"
                 type={period === 'monthly' ? 'month' : period === 'yearly' ? 'number' : 'date'}
                 min={period === 'monthly' ? '1000-01' : period === 'yearly' ? 1000 : '1000-01-01'}
                 max={period === 'monthly' ? '9999-12' : period === 'yearly' ? 9999 : '9999-12-31'}
@@ -265,9 +267,10 @@ function BudgetForm({
             )}
           >
             {(props) => (
-              <div className="grid gap-1.5">
+              <div className="grid min-w-0 gap-1.5">
                 <Input
                   {...props}
+                  className="max-w-full min-w-0"
                   type={period === 'monthly' ? 'month' : period === 'yearly' ? 'number' : 'date'}
                   value={end}
                   min={start}

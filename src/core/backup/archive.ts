@@ -14,6 +14,7 @@ import {
   type BackupMeta,
 } from './format';
 import { migrateDocument } from './migrations';
+import { repairMissingPeople } from './repair';
 import { validateData } from './validate';
 
 const encoder = new TextEncoder();
@@ -29,6 +30,7 @@ export async function verifyDocument(input: unknown): Promise<BackupDocument> {
   const { checksum, ...unsigned } = envelope.data;
   if ((await sha256(canonicalJson(unsigned))) !== checksum) throw new BackupError('corrupt');
   const document = migrateDocument(input);
+  repairMissingPeople(document.data, document.exportedAt);
   validateData(document.data);
   return document;
 }

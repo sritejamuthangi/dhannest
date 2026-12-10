@@ -63,22 +63,27 @@ export function ReportPeriodPicker({
           {(props) => (
             <Input
               {...props}
-              type="number"
-              min={1000}
-              max={9999}
-              step={1}
+              type="text"
+              className="max-w-full min-w-0"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={4}
+              placeholder="2026"
               value={value.year}
-              onChange={(event) => onChange({ ...value, year: event.target.value })}
+              onChange={(event) =>
+                onChange({ ...value, year: event.target.value.replace(/\D/g, '').slice(0, 4) })
+              }
             />
           )}
         </Field>
       ) : (
         <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-          <Field label={common('from')}>
+          <Field label={common('from')} className="min-w-0">
             {(props) => (
               <Input
                 {...props}
                 type="date"
+                className="max-w-full min-w-0"
                 min="1000-01-01"
                 max={value.to || '9999-12-31'}
                 value={value.from}
@@ -86,11 +91,12 @@ export function ReportPeriodPicker({
               />
             )}
           </Field>
-          <Field label={common('to')}>
+          <Field label={common('to')} className="min-w-0">
             {(props) => (
               <Input
                 {...props}
                 type="date"
+                className="max-w-full min-w-0"
                 min={value.from || '1000-01-01'}
                 max="9999-12-31"
                 value={value.to}
@@ -102,7 +108,7 @@ export function ReportPeriodPicker({
       )}
       {!valid ? (
         <p role="alert" className="text-sm text-destructive">
-          {t('invalidRange')}
+          {value.period === 'yearly' ? t('invalidYear') : t('invalidRange')}
         </p>
       ) : null}
     </div>

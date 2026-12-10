@@ -315,7 +315,7 @@ export const statementCategorySchema = z.object({
 export type StatementCategoryTotal = z.infer<typeof statementCategorySchema>;
 
 /**
- * An immutable, bank-style statement: a snapshot of one report range that can be reopened and
+ * An immutable report statement: a snapshot of one report range that can be reopened and
  * printed later. Lines, totals and category totals never change when the underlying records do.
  * Category names are resolved in the current language at render time.
  */

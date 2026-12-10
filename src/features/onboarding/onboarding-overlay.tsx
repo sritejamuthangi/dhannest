@@ -67,9 +67,7 @@ export function OnboardingOverlay() {
     return {
       step: stored.step ?? 0,
       currency:
-        stored.currency && isCurrencyCode(stored.currency)
-          ? stored.currency
-          : (settings.primaryCurrency ?? suggestedCurrency),
+        stored.currency && isCurrencyCode(stored.currency) ? stored.currency : suggestedCurrency,
       selfName: stored.selfName ?? '',
       sampleData: stored.sampleData ?? false,
       firstDayOfWeek: stored.firstDayOfWeek ?? settings.firstDayOfWeek,

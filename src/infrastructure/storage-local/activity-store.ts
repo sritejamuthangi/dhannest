@@ -29,6 +29,13 @@ export function createDexieActivityStore(db: DhanNestDB): ActivityStore {
       return filtered.slice(0, options.limit ?? 100);
     },
 
+    async remove(id: string): Promise<boolean> {
+      const existing = await db.activity.get(id);
+      if (!existing) return false;
+      await db.activity.delete(id);
+      return true;
+    },
+
     async clear(): Promise<void> {
       await db.activity.clear();
     },

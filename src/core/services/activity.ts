@@ -111,6 +111,8 @@ export async function recordActivity(ctx: ServiceContext, input: ActivityInput):
 export function createActivityService(ctx: ServiceContext) {
   return {
     list: (options?: ActivityListOptions) => ctx.activity.list(options),
+    /** Removes one entry from this device's history. Financial records are never touched. */
+    remove: (id: string) => ctx.activity.remove(id),
     clear: () => ctx.activity.clear(),
   };
 }

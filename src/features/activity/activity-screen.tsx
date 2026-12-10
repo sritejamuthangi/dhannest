@@ -38,6 +38,8 @@ export function ActivityScreen() {
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [clearOpen, setClearOpen] = useState(false);
   const [clearing, setClearing] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<ActivityEntry | null>(null);
+  const [removing, setRemoving] = useState(false);
 
   const entries = useLiveQuery((svc) => svc.activity.list({ limit: 1000 }), []);
 
@@ -96,6 +98,20 @@ export function ActivityScreen() {
     }
   }
 
+  async function removeEntry() {
+    if (!deleteTarget) return;
+    setRemoving(true);
+    try {
+      await services.activity.remove(deleteTarget.id);
+      toast.success(t('removed'));
+      setDeleteTarget(null);
+    } catch (error) {
+      showError(error);
+    } finally {
+      setRemoving(false);
+    }
+  }
+
   return (
     <>
       <PageHeader
@@ -151,7 +167,11 @@ export function ActivityScreen() {
               <Card className="px-4 py-1">
                 <ul className="divide-y divide-border/60">
                   {day.items.map((entry) => (
-                    <ActivityRow key={entry.id} entry={entry} />
+                    <ActivityRow
+                      key={entry.id}
+                      entry={entry}
+                      onDelete={() => setDeleteTarget(entry)}
+                    />
                   ))}
                 </ul>
               </Card>
@@ -175,9 +195,24 @@ export function ActivityScreen() {
         title={t('clearTitle')}
         description={t('clearBody')}
         confirmLabel={t('clear')}
+        confirmWord={t('clearWord')}
+        confirmWordLabel={t('typeToConfirm', { word: t('clearWord') })}
         destructive
         busy={clearing}
         onConfirm={clearHistory}
+      />
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title={t('removeTitle')}
+        description={t('removeBody')}
+        confirmLabel={t('remove')}
+        destructive
+        busy={removing}
+        onConfirm={removeEntry}
       />
     </>
   );

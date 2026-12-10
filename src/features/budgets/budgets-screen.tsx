@@ -101,11 +101,12 @@ export function BudgetsScreen() {
       />
 
       <div className="mb-4 grid min-w-0 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-        <Field label={t('viewDate')}>
+        <Field label={t('viewDate')} className="min-w-0">
           {(props) => (
             <Input
               {...props}
               type="date"
+              className="max-w-full min-w-0"
               min="1000-01-01"
               max="9999-12-31"
               value={date}
@@ -113,7 +114,7 @@ export function BudgetsScreen() {
             />
           )}
         </Field>
-        <Field label={t('period')}>
+        <Field label={t('period')} className="min-w-0">
           {(props) => (
             <NativeSelect
               {...props}
@@ -129,7 +130,11 @@ export function BudgetsScreen() {
             </NativeSelect>
           )}
         </Field>
-        <Button variant="secondary" onClick={() => setDate(todayIsoDate())}>
+        <Button
+          variant="secondary"
+          className="w-full sm:w-auto"
+          onClick={() => setDate(todayIsoDate())}
+        >
           {tCommon('today')}
         </Button>
       </div>

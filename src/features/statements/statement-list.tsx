@@ -16,7 +16,7 @@ import { useLiveQuery, useServices } from '@/hooks/use-live-query';
 import { useUndoDelete } from '@/hooks/use-undo-delete';
 import { Link } from '@/i18n/navigation';
 
-/** Saved bank-style statements, newest period first. Opening one shows the printable document. */
+/** Saved statements, newest period first. Opening one shows the printable document. */
 export function StatementList() {
   const t = useTranslations('statements');
   const services = useServices();

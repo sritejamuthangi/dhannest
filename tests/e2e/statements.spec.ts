@@ -10,6 +10,28 @@ async function expense(page: Page, title: string, amount: number, date: string) 
   await expect(dialog).toBeHidden();
 }
 
+test('completed months get one automatic statement and never duplicate', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date('2026-04-02T12:00:00Z'));
+  await onboardEmpty(page);
+  await expense(page, 'March rent', 500, '2026-03-10');
+
+  // Opening the app in a new month saves the previous month once.
+  await page.clock.setFixedTime(new Date('2026-05-02T12:00:00Z'));
+  await page.goto('/en/app');
+  await page.goto('/en/app/statements');
+  const card = page.getByTestId('statement-card');
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText('March 2026');
+  await expect(card).toContainText('₹500.00');
+
+  // Later months skip the existing snapshot instead of creating another one.
+  await page.clock.setFixedTime(new Date('2026-06-02T12:00:00Z'));
+  await page.goto('/en/app');
+  await page.goto('/en/app/statements');
+  await expect(page.getByTestId('statement-card')).toHaveCount(1);
+});
+
 test('statements save a printable snapshot that can be reopened, printed and deleted', async ({
   page,
 }) => {
@@ -33,16 +55,13 @@ test('statements save a printable snapshot that can be reopened, printed and del
   await expect(document).toContainText('Coffee');
   await expect(document).toContainText('Taxi');
 
-  // "Save as PDF" goes through the browser print dialog; stub print to keep the test headless.
-  await page.evaluate(() => {
-    const target = window as Window & { printed?: boolean };
-    target.printed = false;
-    window.print = () => {
-      target.printed = true;
-    };
-  });
+  // "Save as PDF" builds and downloads a real PDF, not just the print dialog.
+  const pdfDownload = page.waitForEvent('download', { timeout: 60_000 });
   await page.getByRole('button', { name: 'Save as PDF', exact: true }).click();
-  expect(await page.evaluate(() => (window as Window & { printed?: boolean }).printed)).toBe(true);
+  const download = await pdfDownload;
+  expect(download.suggestedFilename()).toMatch(/March 2026-2026-03-01-2026-03-31\.pdf$/);
+  expect(await download.path()).toBeTruthy();
+  await expect(page.getByText("Couldn't create the PDF", { exact: false })).toHaveCount(0);
 
   // The archive survives a reload and keeps the totals frozen in the snapshot.
   await page.goto('/en/app/statements');

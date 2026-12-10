@@ -216,6 +216,55 @@ describe('statements service', () => {
     });
   });
 
+  it('creates one statement per completed month, skips empty months and keeps deletions', async () => {
+    const { services, tick } = await fixture();
+    await services.transactions.create({
+      type: 'expense',
+      accountId: DEFAULT_CASH_ACCOUNT_ID,
+      amount: 5000,
+      categoryId: FOOD,
+      date: '2026-02-10',
+      note: 'Lunch',
+    });
+    const months = [
+      { month: '2026-02', title: 'February 2026' },
+      { month: '2026-01', title: 'January 2026' },
+    ] as const;
+
+    const created = await services.statements.createMonthly({
+      months,
+      currency: 'INR',
+      mode: 'share',
+    });
+    expect(created).toHaveLength(1);
+    expect(created[0]).toMatchObject({
+      title: 'February 2026',
+      from: '2026-02-01',
+      to: '2026-02-28',
+      mode: 'share',
+      count: 1,
+      expense: 5000,
+    });
+    // Running again changes nothing, including after the user deletes the saved month.
+    await expect(
+      services.statements.createMonthly({ months, currency: 'INR', mode: 'share' }),
+    ).resolves.toEqual([]);
+    tick();
+    await services.statements.remove(created[0]!.id);
+    await expect(
+      services.statements.createMonthly({ months, currency: 'INR', mode: 'share' }),
+    ).resolves.toEqual([]);
+
+    // A different report mode is a separate snapshot, so both can be kept.
+    const cash = await services.statements.createMonthly({
+      months,
+      currency: 'INR',
+      mode: 'cash',
+    });
+    expect(cash).toHaveLength(1);
+    expect(await services.repos.statements.list({ includeDeleted: true })).toHaveLength(2);
+  });
+
   it('keeps statements through a backup round-trip', async () => {
     const { services } = await fixture();
     await services.transactions.create({

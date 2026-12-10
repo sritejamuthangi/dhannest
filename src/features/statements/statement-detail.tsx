@@ -2,7 +2,8 @@
 
 import { FileText, MoreHorizontal, Printer, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -13,6 +14,7 @@ import { useFormat } from '@/hooks/use-format';
 import { useLiveQuery, useServices } from '@/hooks/use-live-query';
 import { useUndoDelete } from '@/hooks/use-undo-delete';
 import { Link } from '@/i18n/navigation';
+import { saveElementAsPdf } from '@/lib/pdf';
 import { StatementDocument } from './statement-document';
 
 /** One saved statement with the printable document and a Save as PDF action. */
@@ -30,6 +32,27 @@ export function StatementDetail({ statementId }: { statementId: string }) {
     [statementId],
   );
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [savingPdf, setSavingPdf] = useState(false);
+  const documentRef = useRef<HTMLDivElement>(null);
+
+  async function savePdf() {
+    if (!statement) return;
+    const node = documentRef.current;
+    if (!node) {
+      window.print();
+      return;
+    }
+    setSavingPdf(true);
+    try {
+      await saveElementAsPdf(node, `${statement.title}-${statement.from}-${statement.to}`);
+    } catch {
+      toast.error(t('pdfFailed'));
+      // Printing still works in browsers that allow it, so keep that path as a fallback.
+      window.print();
+    } finally {
+      setSavingPdf(false);
+    }
+  }
 
   async function confirmDelete() {
     try {
@@ -81,12 +104,15 @@ export function StatementDetail({ statementId }: { statementId: string }) {
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => window.print()}
+                onClick={() => void savePdf()}
+                disabled={savingPdf}
                 aria-label={t('savePdf')}
                 data-testid="print-statement"
               >
                 <Printer />
-                <span className="hidden sm:inline">{t('savePdf')}</span>
+                <span className="hidden sm:inline">
+                  {savingPdf ? t('savingPdf') : t('savePdf')}
+                </span>
               </Button>
               <Menu>
                 <MenuTrigger asChild>
@@ -95,6 +121,10 @@ export function StatementDetail({ statementId }: { statementId: string }) {
                   </Button>
                 </MenuTrigger>
                 <MenuContent align="end">
+                  <MenuItem onSelect={() => window.print()}>
+                    <Printer />
+                    {t('print')}
+                  </MenuItem>
                   <MenuItem destructive onSelect={() => setDeleteOpen(true)}>
                     <Trash2 />
                     {t('delete')}
@@ -107,7 +137,9 @@ export function StatementDetail({ statementId }: { statementId: string }) {
         <p className="mb-3 text-xs text-muted-foreground">{t('printHint')}</p>
       </div>
 
-      <StatementDocument statement={statement} />
+      <div ref={documentRef}>
+        <StatementDocument statement={statement} />
+      </div>
 
       <ConfirmDialog
         open={deleteOpen}

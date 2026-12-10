@@ -33,6 +33,10 @@ test('monthly home resets and reports filter monthly, yearly and custom totals',
   await page.getByRole('radio', { name: 'Yearly', exact: true }).click();
   await expect(page.getByLabel('Year', { exact: true })).toHaveValue('2026');
   await expect(page.getByText(/₹300\.00/).first()).toBeVisible();
+  await page.getByLabel('Year', { exact: true }).fill('99');
+  await expect(page.getByText('Enter a valid year between 1000 and 9999.')).toBeVisible();
+  await expect(page.getByText(/valid start and end date/)).toHaveCount(0);
+  await page.getByLabel('Year', { exact: true }).fill('2026');
   await page.getByRole('radio', { name: 'Custom', exact: true }).click();
   await page.getByLabel('From', { exact: true }).fill('2026-02-28');
   await page.getByLabel('To', { exact: true }).fill('2026-02-28');

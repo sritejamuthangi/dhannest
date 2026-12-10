@@ -209,6 +209,33 @@ describe('accounts and transactions', () => {
     expect(await db.transactions.get(tx.id)).toBeUndefined();
   });
 
+  it('keeps deleted people that shared history still references when purging', async () => {
+    const { services } = createTestServices();
+    await onboard(services);
+    const me = await services.people.ensureSelf();
+    const friend = await services.people.create({ name: 'Ravi', email: 'ravi@example.com' });
+    const loner = await services.people.create({ name: 'Loner', email: 'loner@example.com' });
+    await services.sharedExpenses.create({
+      date: '2026-03-10',
+      description: 'Dinner',
+      currency: 'INR',
+      totalAmount: 10000,
+      ...presetSplit(10000, [me.id, friend.id], { payerId: me.id, kind: 'equal' }),
+    });
+
+    await services.people.remove(loner.id);
+    await services.people.remove(friend.id);
+    expect(await services.maintenance.purgeDeleted()).toBe(1);
+    expect(await services.repos.people.get(loner.id)).toBeUndefined();
+    // The shared expense is still alive, so its deleted participant must survive. Otherwise the
+    // backup would carry a dangling person reference and no longer import.
+    expect((await services.repos.people.get(friend.id))?.deletedAt).not.toBeNull();
+    const file = await services.backup.export({ appVersion: '0.1.0' });
+    await expect(services.backup.inspect(file.bytes)).resolves.toMatchObject({
+      data: { people: expect.arrayContaining([expect.objectContaining({ id: friend.id })]) },
+    });
+  });
+
   it('deleting an account cascades to its transactions and undo restores them', async () => {
     const { services } = createTestServices();
     await onboard(services);

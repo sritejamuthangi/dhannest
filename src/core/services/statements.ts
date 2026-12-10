@@ -2,11 +2,15 @@ import {
   DomainError,
   isCurrencyCode,
   isIsoDate,
+  isMonthKey,
   MAX_STATEMENT_LINES,
+  monthEnd,
+  monthStart,
   newBase,
   statementSchema,
   type CurrencyCode,
   type IsoDate,
+  type MonthKey,
   type Statement,
   type StatementCategoryTotal,
   type StatementLine,
@@ -85,8 +89,51 @@ export interface StatementInput {
   mode: StatementMode;
 }
 
+export interface MonthlyStatementInput {
+  /** One entry per completed month, newest first. The localized title is stored as-is. */
+  months: readonly { month: MonthKey; title: string }[];
+  currency: CurrencyCode;
+  mode: StatementMode;
+}
+
+function statementKey(
+  from: IsoDate,
+  to: IsoDate,
+  currency: CurrencyCode,
+  mode: StatementMode,
+): string {
+  return `${from}|${to}|${currency}|${mode}`;
+}
+
 export function createStatementService(ctx: ServiceContext) {
   const { repos, uow, clock, ids } = ctx;
+
+  /** Current records normalized for one report mode; call inside a unit of work. */
+  async function spendingItems(mode: StatementMode): Promise<SpendingItem[]> {
+    const [transactions, sharedExpenses, people] = await Promise.all([
+      repos.transactions.list(),
+      repos.sharedExpenses.list(),
+      repos.people.list(),
+    ]);
+    const selfIds = new Set(people.filter((person) => person.isSelf).map((person) => person.id));
+    return buildSpendingItems(transactions, sharedExpenses, selfIds, mode);
+  }
+
+  function build(input: StatementInput, items: readonly SpendingItem[]): Statement {
+    const snapshot = statementSnapshot(items, input);
+    if (snapshot.lines.length > MAX_STATEMENT_LINES) throw new DomainError('tooManyLines');
+    const now = clock.now();
+    return statementSchema.parse({
+      ...newBase(ids.newId(), now),
+      title: input.title.trim(),
+      from: input.from,
+      to: input.to,
+      currency: input.currency,
+      mode: input.mode,
+      generatedAt: now.toISOString(),
+      ...snapshot,
+    });
+  }
 
   /** Reads the current records and stores an immutable snapshot in one unit of work. */
   async function create(input: StatementInput): Promise<Statement> {
@@ -98,28 +145,54 @@ export function createStatementService(ctx: ServiceContext) {
     if (!title) throw new DomainError('nameRequired');
 
     return uow.run(async () => {
-      const [transactions, sharedExpenses, people] = await Promise.all([
-        repos.transactions.list(),
-        repos.sharedExpenses.list(),
-        repos.people.list(),
-      ]);
-      const selfIds = new Set(people.filter((person) => person.isSelf).map((person) => person.id));
-      const items = buildSpendingItems(transactions, sharedExpenses, selfIds, input.mode);
-      const snapshot = statementSnapshot(items, input);
-      if (snapshot.lines.length > MAX_STATEMENT_LINES) throw new DomainError('tooManyLines');
-      const now = clock.now();
-      const statement = statementSchema.parse({
-        ...newBase(ids.newId(), now),
-        title,
-        from: input.from,
-        to: input.to,
-        currency: input.currency,
-        mode: input.mode,
-        generatedAt: now.toISOString(),
-        ...snapshot,
-      });
+      const items = await spendingItems(input.mode);
+      const statement = build({ ...input, title }, items);
       await repos.statements.put(statement);
       return statement;
+    });
+  }
+
+  /**
+   * Creates one snapshot per completed month that has entries and no matching statement yet.
+   * Existing (including deleted) statements are never recreated, so a deleted month stays
+   * deleted. Empty months are skipped. Called by the app shell after each month ends.
+   */
+  async function createMonthly(input: MonthlyStatementInput): Promise<Statement[]> {
+    if (!isCurrencyCode(input.currency)) throw new DomainError('invalidCurrency');
+    const months = input.months.filter(({ month }) => isMonthKey(month)).slice(0, 24);
+    if (months.length === 0) return [];
+
+    return uow.run(async () => {
+      const existing = await repos.statements.list({ includeDeleted: true });
+      const known = new Set(
+        existing.map((statement) =>
+          statementKey(statement.from, statement.to, statement.currency, statement.mode),
+        ),
+      );
+      const items = await spendingItems(input.mode);
+      const created: Statement[] = [];
+      for (const { month, title } of months) {
+        const from = monthStart(month);
+        const to = monthEnd(month);
+        const key = statementKey(from, to, input.currency, input.mode);
+        if (known.has(key)) continue;
+        const snapshot = statementSnapshot(items, { from, to, currency: input.currency });
+        if (snapshot.count === 0 || snapshot.lines.length > MAX_STATEMENT_LINES) continue;
+        const statement = build(
+          {
+            title: title.trim() || month,
+            from,
+            to,
+            currency: input.currency,
+            mode: input.mode,
+          },
+          items,
+        );
+        await repos.statements.put(statement);
+        known.add(key);
+        created.push(statement);
+      }
+      return created;
     });
   }
 
@@ -132,7 +205,7 @@ export function createStatementService(ctx: ServiceContext) {
     return receipt;
   }
 
-  return { create, remove };
+  return { create, createMonthly, remove };
 }
 
 export type StatementService = ReturnType<typeof createStatementService>;

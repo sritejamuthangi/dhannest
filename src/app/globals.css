@@ -554,12 +554,14 @@ html[data-motion='reduced'] ::after {
     max-width: none !important;
     padding: 0 !important;
   }
-  /* Statements print like a bank document, without card chrome or the app shell. */
+  /* Statements print without card chrome or the app shell; charts keep their colours. */
   .statement-paper {
     border: 0 !important;
     border-radius: 0 !important;
     padding: 0 !important;
     box-shadow: none !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
   .statement-paper thead {
     display: table-header-group;
